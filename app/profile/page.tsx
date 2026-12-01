@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { listOwnComments } from "@/server/comments/service";
 import ProfileDashboard from "@/components/profile/ProfileDashboard";
@@ -16,16 +17,7 @@ function cursor(value?: string) {
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ posts?: string; comments?: string }> }) {
   const user = await getCurrentUser();
-  if (!user) {
-    return (
-      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <section className="rounded-3xl border border-[#e5e9e2] bg-white p-8">
-          <h1 className="text-3xl font-black text-[#18352d]">Trang cá nhân</h1>
-          <p className="mt-3 text-sm leading-6 text-[#64766e]">Đăng nhập để xem tài khoản, bài đăng và bình luận của bạn.</p>
-        </section>
-      </main>
-    );
-  }
+  if (!user) redirect("/login?next=/profile");
 
   const params = await searchParams;
   const postCursor = cursor(params.posts);

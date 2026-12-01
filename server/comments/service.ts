@@ -1,14 +1,17 @@
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/client";
-import { comments, moderationLogs, posts, users } from "../db/schema";
+import { comments, moderationLogs, posts, universities, users } from "../db/schema";
 import type { ForumActor, ForumDependencies, ForumReader } from "../forum/contracts";
+import { normalizeTags } from "../forum/member-tags";
 import { ForumError } from "../forum/errors";
 import { approve, positiveId, requireStudent, validate } from "../forum/mutation";
 import { publicAuthor } from "../posts/read";
 import { lockActivePost } from "../posts/service";
 
 export const commentPayload = z.strictObject({ content: z.string().trim().min(1).max(2_000) });
+
+export const createCommentPayload = commentPayload.extend({ parentId: positiveId.optional() });
 
 const commentPage = z.object({
   cursor: positiveId.optional(),
@@ -18,6 +21,7 @@ const commentPage = z.object({
 const selection = {
   id: comments.id,
   postId: comments.postId,
+  parentId: comments.parentId,
   content: comments.content,
   author: publicAuthor,
   createdAt: comments.createdAt,
@@ -25,8 +29,8 @@ const selection = {
 };
 
 function dto(row: {
-  id: number; postId: number; content: string;
-  author: { id: number; name: string; avatarUrl: string | null };
+  id: number; postId: number; parentId: number | null; content: string;
+  author: { id: number; name: string; avatarUrl: string | null; university: string | null };
   createdAt: Date; updatedAt: Date;
 }) {
   return { ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
@@ -38,6 +42,7 @@ async function selectPage(scope: ReturnType<typeof eq>, options: z.input<typeof 
   const { limit, cursor } = validate(commentPage, options);
   const rows = await db.select(selection).from(comments)
     .innerJoin(users, eq(comments.authorId, users.id))
+    .leftJoin(universities, eq(universities.id, users.universityId))
     .innerJoin(posts, eq(comments.postId, posts.id))
     .where(and(scope, eq(comments.status, "active"), eq(posts.status, "active"),
       cursor === undefined ? undefined : gt(comments.id, cursor)))
@@ -73,21 +78,29 @@ function assertOwner(comment: { authorId: number } | undefined, actor: ForumActo
 
 async function writtenComment(reader: ForumReader, id: number) {
   const [comment] = await reader.select(selection).from(comments)
-    .innerJoin(users, eq(comments.authorId, users.id)).where(eq(comments.id, id));
+    .innerJoin(users, eq(comments.authorId, users.id))
+    .leftJoin(universities, eq(universities.id, users.universityId)).where(eq(comments.id, id));
   if (!comment) throw new Error("Written comment is missing");
   return dto(comment);
 }
 
-export async function createComment(deps: ForumDependencies, actor: ForumActor, postId: number, content: string) {
+export async function createComment(deps: ForumDependencies, actor: ForumActor, postId: number, content: string, parentId?: number) {
   requireStudent(actor);
   const [target] = await db.select({ id: posts.id }).from(posts)
     .where(and(eq(posts.id, postId), eq(posts.status, "active")));
   if (!target) throw new ForumError("NOT_FOUND", "Bài đăng không còn hiển thị.");
 
+  content = await normalizeTags(content, 2000);
   const log = await approve(deps, { contentType: "comment", postId, title: "", body: content });
   return db.transaction(async (tx) => {
     await lockActivePost(tx, postId);
-    const [{ id }] = await tx.insert(comments).values({ postId, authorId: actor.id, content })
+    if (parentId !== undefined) {
+      const [parent] = await tx.select({ id: comments.id }).from(comments)
+        .where(and(eq(comments.id, parentId), eq(comments.postId, postId), eq(comments.status, "active")))
+        .for("update");
+      if (!parent) throw new ForumError("NOT_FOUND", "Bình luận gốc không còn hiển thị.");
+    }
+    const [{ id }] = await tx.insert(comments).values({ postId, authorId: actor.id, content, parentId })
       .returning({ id: comments.id });
     await tx.insert(moderationLogs).values({ ...log, contentType: "comment", commentId: id });
     return writtenComment(tx, id);
@@ -98,6 +111,7 @@ export async function updateComment(deps: ForumDependencies, actor: ForumActor, 
   requireStudent(actor);
   const before = await findTarget(db, id);
   assertOwner(before, actor);
+  content = await normalizeTags(content, 2000);
   const log = await approve(deps, {
     contentType: "comment", postId: before.postId, commentId: id, title: "", body: content,
   });

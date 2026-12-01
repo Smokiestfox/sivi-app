@@ -1,6 +1,8 @@
+import AdminNav from "@/components/admin/AdminNav";
+import { requireAdminPage } from "@/server/admin/access";
 import Link from "next/link";
 import ReportQueue from "../../components/admin/ReportQueue";
-import { AdminError, listFlaggedContent, listReportQueue, requireAdmin } from "../../server/admin/service";
+import { AdminError, listFlaggedContent, listReportQueue } from "../../server/admin/service";
 import ModerationScores from "../../components/admin/ModerationScores";
 import type { ReportQueueItem } from "../../server/admin/service";
 
@@ -11,11 +13,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const status = params.status === "processed" || params.status === "flagged" ? params.status : "pending";
   const href = status === "pending" ? "/admin" : `/admin?status=${status}`;
+  const admin = await requireAdminPage();
   let items: ReportQueueItem[] = [];
   let flagged: Awaited<ReturnType<typeof listFlaggedContent>> = [];
   let message: string | null = null;
   try {
-    const admin = await requireAdmin();
     if (status === "flagged") flagged = await listFlaggedContent(admin.id);
     else items = await listReportQueue(admin.id, status);
   } catch (error) {
@@ -26,6 +28,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <section className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
         <Link href="/" className="text-sm font-semibold text-[#187b5b]">← Về trang chủ</Link>
         <h1 className="mt-5 text-3xl font-bold">Quản trị báo cáo</h1>
+        <AdminNav current="/admin" />
         <nav aria-label="Trạng thái báo cáo" className="my-6 flex flex-wrap gap-3">
           {[{ value: "pending", label: "Chờ xử lý", href: "/admin" }, { value: "processed", label: "Đã xử lý", href: "/admin?status=processed" }, { value: "flagged", label: "AI gắn cờ", href: "/admin?status=flagged" }].map((tab) => (
             <Link key={tab.value} href={tab.href} aria-current={status === tab.value ? "page" : undefined}

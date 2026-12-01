@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client";
 import { moderationLogs, postImages, posts, reviewPosts, roommatePosts } from "../db/schema";
 import type { ForumActor, ForumDependencies, ForumTransaction, StoredImage } from "../forum/contracts";
+import { normalizeTags } from "../forum/member-tags";
 import { ForumError } from "../forum/errors";
 import { approve, requireStudent } from "../forum/mutation";
 import { moderationText, type PostPayload } from "./payload";
@@ -148,6 +149,7 @@ async function approvePost(deps: ForumDependencies, payload: PostPayload, images
 
 export async function createPost(deps: ForumDependencies, actor: ForumActor, payload: PostPayload, files: File[]) {
   requireStudent(actor);
+  payload = { ...payload, content: await normalizeTags(payload.content, 5000) };
   return withImages(deps, files, (images) => approvePost(deps, payload, images),
     (images, log) => db.transaction(async (tx) => {
       const [{ id }] = await tx.insert(posts).values({
@@ -174,6 +176,7 @@ export async function updatePost(
   if (before.type !== payload.type) {
     throw new ForumError("VALIDATION_ERROR", "Không thể đổi loại bài.");
   }
+  payload = { ...payload, content: await normalizeTags(payload.content, 5000) };
   const { post, removedKeys } = await withImages(deps, files, (images) => approvePost(deps, payload, images, id),
     (images, log) => db.transaction(async (tx) => {
       const locked = await lockActivePost(tx, id);

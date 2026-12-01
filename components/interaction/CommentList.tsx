@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import type { CommentFormUser } from "./CommentForm";
+import CommentForm, { type CommentFormUser } from "./CommentForm";
+import MentionPicker from "./MentionPicker";
+import MentionText from "./MentionText";
 import { ReportButton } from "./ReportForm";
 
 /** Data supplied by the page through server/comments/service.ts. */
@@ -10,6 +12,8 @@ export interface CommentListItem {
   id: number;
   authorName: string;
   authorId?: number;
+  university?: string | null;
+  parentId?: number | null;
   content: string;
   createdAt: Date | string;
   status: "active" | "hidden";
@@ -20,6 +24,8 @@ export interface CommentListProps {
   user?: (CommentFormUser & { id?: number }) | null;
   /** Place CommentForm here to keep the layout from branch an. */
   children?: ReactNode;
+  postId?: number;
+  total?: number;
 }
 
 const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
@@ -28,8 +34,9 @@ const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh",
 });
 
-export default function CommentList({ comments, user = null, children }: CommentListProps) {
+export default function CommentList({ comments, user = null, children, postId, total }: CommentListProps) {
   const router = useRouter();
+  const [replyId, setReplyId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -83,24 +90,39 @@ export default function CommentList({ comments, user = null, children }: Comment
   }
 
   const visibleComments = comments.filter((comment) => comment.status === "active" && !deletedIds.includes(comment.id));
+  const byId = new Map(visibleComments.map((comment) => [comment.id, comment]));
+  const replies = new Map<number, CommentListItem[]>();
+  const roots = visibleComments.filter((comment) => {
+    if (!comment.parentId || !byId.has(comment.parentId)) return true;
+    const thread = replies.get(comment.parentId) ?? [];
+    thread.push(comment);
+    replies.set(comment.parentId, thread);
+    return false;
+  });
+  function threadItems(items: CommentListItem[]): CommentListItem[] {
+    return items.flatMap((item) => [item, ...threadItems(replies.get(item.id) ?? [])]);
+  }
 
   return (
     <section id="post-comments" className="post-comments mt-6 scroll-mt-24 rounded-3xl border border-[#dfdfd2] bg-[#fffefa] p-5 sm:p-8">
-      <h2 className="text-xl font-bold">Bình luận ({visibleComments.length})</h2>
+      <h2 className="text-xl font-bold">Bình luận ({total === undefined ? visibleComments.length : total})</h2>
       {children}
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       <div className="mt-6 divide-y divide-[#edf0eb]">
-        {visibleComments.map((comment) => {
+        {threadItems(roots).map((comment) => {
+          const parent = comment.parentId ? byId.get(comment.parentId) : undefined;
           const createdAt = new Date(comment.createdAt);
           const hasValidDate = !Number.isNaN(createdAt.getTime());
 
           return (
-            <article key={comment.id} className="comment-entry py-5 first:pt-0">
+            <article key={comment.id} id={`comment-${comment.id}`}
+              className={`comment-entry scroll-mt-24 py-5 first:pt-0 ${comment.parentId ? "ml-4 border-l-2 border-[#dce4dd] pl-3 sm:ml-8" : ""}`}>
               <div className="comment-avatar" aria-hidden="true">{(comment.authorName.trim() || "S").charAt(0).toUpperCase()}</div>
               <div className="comment-content">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold">
                   {comment.authorName.trim() || "Sinh viên"}{" "}
+                  {comment.university && <span className="ml-2 text-xs font-medium text-[#187b5b]">{comment.university}</span>}
                   {hasValidDate && (
                     <time
                       dateTime={createdAt.toISOString()}
@@ -122,15 +144,27 @@ export default function CommentList({ comments, user = null, children }: Comment
                     </button>
                     </>
                   )}
+                  {postId && user?.role === "student" && user.isVerified && (
+                    <button type="button" aria-expanded={replyId === comment.id}
+                      className="text-sm font-semibold text-[#187b5b]"
+                      onClick={() => setReplyId(replyId === comment.id ? null : comment.id)}>Trả lời</button>
+                  )}
                   <ReportButton commentId={comment.id} user={user} />
                 </div>
               </div>
+              {comment.parentId && <p className="mt-1 text-xs text-[#64766e]">{parent
+                ? <a href={`#comment-${parent.id}`} className="hover:underline">Trả lời {parent.authorName}</a>
+                : postId ? <a href={`?comments=${comment.parentId - 1}#comment-${comment.parentId}`} className="hover:underline">Xem bình luận gốc</a> : "Phản hồi bình luận"}</p>}
               {editingId === comment.id ? (
                 <form className="mt-3" onSubmit={(event) => { event.preventDefault(); void saveComment(comment.id); }}>
                   <label htmlFor={`edit-comment-${comment.id}`} className="sr-only">Sửa bình luận</label>
                   <textarea id={`edit-comment-${comment.id}`} autoFocus required maxLength={2000} rows={3}
                     disabled={saving} value={draft} onChange={(event) => setDraft(event.target.value)}
                     className="w-full rounded-xl border border-[#dce4dd] bg-white p-3 text-sm" />
+                  <MentionPicker disabled={saving} onSelect={(token) => setDraft((current) => {
+                    const next = [current.trimEnd(), token].filter(Boolean).join(" ");
+                    return next.length <= 2000 ? next : current;
+                  })} />
                   <div className="mt-2 flex gap-3">
                     <button type="submit" disabled={saving || !draft.trim()} className="rounded-lg bg-[#187b5b] px-3 py-2 text-sm text-white disabled:opacity-50">
                       {saving ? "Đang kiểm duyệt…" : "Lưu"}
@@ -140,9 +174,11 @@ export default function CommentList({ comments, user = null, children }: Comment
                 </form>
               ) : (
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#53685f]">
-                  {edited[comment.id] ?? comment.content}
+                  <MentionText content={edited[comment.id] ?? comment.content} />
                 </p>
               )}
+              {postId && replyId === comment.id && <CommentForm postId={postId} user={user}
+                parentId={comment.id} onSent={() => setReplyId(null)} />}
               </div>
             </article>
           );

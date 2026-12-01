@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordAuth } from "../auth/events";
 import { assertStudent as requireStudent } from "../auth/guards";
 import type { ForumActor, ForumDependencies, ModerationInput } from "./contracts";
 import { ForumError } from "./errors";
@@ -69,10 +70,18 @@ export function mutation(
       const actor = requireStudent(await deps.getActor(request));
       return await run(request, actor);
     } catch (error) {
-      if (error instanceof ForumError) return error.toResponse();
-
-      console.error("Forum mutation failed", error instanceof Error ? error.name : "UnknownError");
-      return new ForumError("SERVICE_UNAVAILABLE", "Hệ thống đang bận. Vui lòng thử lại sau.").toResponse();
+      if (!(error instanceof ForumError)) {
+        console.error("Forum mutation failed", error instanceof Error ? error.name : "UnknownError");
+      }
+      const response = (error instanceof ForumError ? error
+        : new ForumError("SERVICE_UNAVAILABLE", "Hệ thống đang bận. Vui lòng thử lại sau.")).toResponse();
+      if (response.status < 500) return response;
+      const pathname = new URL(request.url).pathname;
+      const flow = pathname.endsWith("/vote") ? "forum_votes"
+        : pathname.includes("/comments") ? "forum_comments"
+        : pathname.endsWith("/reports") ? "forum_reports"
+        : "forum_posts";
+      return recordAuth(flow, response);
     }
   };
 }

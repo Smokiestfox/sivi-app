@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { recordAuth } from "../../../../../server/auth/events";
 import { AdminError, requireAdmin, resolveReportCluster } from "../../../../../server/admin/service";
 
 export const runtime = "nodejs";
@@ -7,7 +8,7 @@ function json(body: object, status: number) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+async function processReport(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const expectedOrigin = new URL(process.env.APP_URL || request.url).origin;
     if (request.headers.get("origin") !== expectedOrigin) {
@@ -38,4 +39,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     console.error("Admin report processing failed.", { name: error instanceof Error ? error.name : "UnknownError" });
     return json({ error: "Không thể xử lý báo cáo. Vui lòng thử lại sau.", code: "INTERNAL_ERROR" }, 500);
   }
+}
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  return recordAuth("admin_report", await processReport(request, context));
 }

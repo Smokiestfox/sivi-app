@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { PostDto } from "@/server/posts/service";
 import { StarRatingInput } from "@/components/ui/StarRating";
 import { districts } from "./options";
+import MentionPicker from "@/components/interaction/MentionPicker";
 import StudentVerificationForm from "@/components/profile/StudentVerificationForm";
 import { Toast } from "@/components/ui/Feedback";
 
@@ -185,6 +186,13 @@ export default function PostForm({ type, onClose, onCreated, existingPost }: Pos
           <div>
             <label htmlFor={`${formId}-content`} className={labelClass}>{type === "roommate" ? "Mô tả" : "Nội dung review"} <span aria-hidden="true" className="text-red-600">*</span></label>
             <textarea id={`${formId}-content`} name="content" defaultValue={initialValue("content")} required minLength={1} maxLength={5000} rows={5} className={inputClass} disabled={busy} />
+            <MentionPicker disabled={busy} onSelect={(token) => {
+              const field = document.getElementById(`${formId}-content`);
+              if (!(field instanceof HTMLTextAreaElement)) return;
+              const next = [field.value.trimEnd(), token].filter(Boolean).join(" ");
+              if (next.length <= field.maxLength) field.value = next;
+              field.focus();
+            }} />
             {fieldError("content")}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -335,7 +343,7 @@ export default function PostForm({ type, onClose, onCreated, existingPost }: Pos
           {showVerification && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#f0f5f1] p-4">
               <p className="flex-1 text-sm text-[#36564a]">Cần tài khoản sinh viên đã xác thực để đăng bài.</p>
-              <StudentVerificationForm initiallyOpen triggerLabel="Xác thực sinh viên" />
+              <StudentVerificationForm triggerLabel="Xác thực sinh viên" />
             </div>
           )}
           {busy && <Toast kind="moderating">Đang gửi bài và chờ hệ thống kiểm duyệt AI...</Toast>}

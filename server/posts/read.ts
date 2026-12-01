@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, lte, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/client";
-import { comments, postImages, posts, reviewPosts, roommatePosts, users, votes } from "../db/schema";
+import { comments, postImages, posts, reviewPosts, roommatePosts, universities, users, votes } from "../db/schema";
 import type { ForumReader } from "../forum/contracts";
 import { validate, positiveId } from "../forum/mutation";
 import { z } from "zod";
@@ -9,6 +9,7 @@ export const publicAuthor = {
   id: users.id,
   name: users.name,
   avatarUrl: users.avatarUrl,
+  university: universities.name,
 };
 
 const pageSchema = z.object({
@@ -71,6 +72,7 @@ async function selectPosts(reader: ForumReader, where: SQL, limit: number, viewe
       : sql<1 | -1 | null>`(select ${votes.value} from ${votes} where ${votes.postId} = ${posts.id} and ${votes.userId} = ${viewerId})`,
   }).from(posts)
     .innerJoin(users, eq(users.id, posts.authorId))
+    .leftJoin(universities, eq(universities.id, users.universityId))
     .leftJoin(roommatePosts, eq(roommatePosts.postId, posts.id))
     .leftJoin(reviewPosts, eq(reviewPosts.postId, posts.id))
     .where(where).orderBy(desc(posts.id)).limit(limit);

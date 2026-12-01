@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   bigserial,
   boolean,
@@ -233,11 +234,13 @@ export const comments = pgTable(
       .notNull()
       .references(() => users.id),
     content: text("content").notNull(),
+    parentId: bigint("parent_id", { mode: "number" }).references((): AnyPgColumn => comments.id, { onDelete: "set null" }),
     status: commentStatusEnum("status").notNull().default("active"),
     ...timestamps(),
   },
   (table) => [
     index("comments_post_created_idx").on(table.postId, table.createdAt),
+    index("comments_parent_idx").on(table.parentId),
     index("comments_author_created_idx").on(table.authorId, table.createdAt),
     check("comments_content_check", sql`length(trim(${table.content})) BETWEEN 1 AND 2000`),
   ],
@@ -335,3 +338,10 @@ export const sessions = pgTable(
   },
   (table) => [index("sessions_user_idx").on(table.userId), index("sessions_expires_idx").on(table.expiresAt)],
 );
+
+export const authEvents = pgTable("auth_events", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  flow: varchar("flow", { length: 24 }).notNull(),
+  outcome: varchar("outcome", { length: 30 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("auth_events_created_idx").on(table.createdAt)]);

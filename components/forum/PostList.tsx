@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { StarRating } from "@/components/ui/StarRating";
 import { districts } from "./options";
 
@@ -9,7 +11,7 @@ import { useMemo, useState } from "react";
 import type { PostDto } from "@/server/posts/service";
 import type { CurrentUser } from "@/server/auth/current-user";
 import { Empty, Toast } from "@/components/ui/Feedback";
-import StudentVerificationForm from "@/components/profile/StudentVerificationForm";
+import { displayMentions } from "@/server/forum/mentions";
 import PostForm from "./PostForm";
 
 type PostListProps = {
@@ -40,13 +42,13 @@ const priceRanges = [
 ];
 
 export default function PostList({ posts, type, user }: PostListProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [district, setDistrict] = useState("");
   const [priceRange, setPriceRange] = useState("");
   const [roomType, setRoomType] = useState("");
   const [placeType, setPlaceType] = useState("");
   const [formOpen, setFormOpen] = useState(false);
-  const [verificationOpen, setVerificationOpen] = useState(false);
   const [signInMessage, setSignInMessage] = useState("");
   const [success, setSuccess] = useState("");
   const canPost = user?.role === "student" && user.isVerified;
@@ -85,11 +87,11 @@ export default function PostList({ posts, type, user }: PostListProps) {
       setFormOpen(true);
       return;
     }
-    if (user?.role === "guest") {
-      setVerificationOpen(true);
+    if (!user || user.role === "guest") {
+      router.push(`/login?next=${type === "roommate" ? "/" : "/review"}`);
       return;
     }
-    setSignInMessage("Bạn cần đăng nhập trước khi đăng bài. Google OAuth chưa được kết nối trên nhánh hiện tại.");
+    setSignInMessage("Chỉ tài khoản sinh viên đã xác thực mới có thể đăng bài.");
   }
 
   return (
@@ -186,7 +188,8 @@ export default function PostList({ posts, type, user }: PostListProps) {
                   {post.type === "review" && <StarRating value={post.rating} />}
                 </div>
                 <h2 className="mt-3 text-xl font-bold text-[#18352d] group-hover:text-[#187b5b]">{post.title}</h2>
-                <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-[#64766e]">{post.content}</p>
+                <p className="mt-1 text-xs font-medium text-[#36564a]">{post.author.name}{post.author.university && ` · ${post.author.university}`}</p>
+                <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-[#64766e]">{displayMentions(post.content)}</p>
                 {post.type === "roommate" ? (
                   <div className="mt-5 flex items-end justify-between gap-3 border-t border-[#edf0eb] pt-4">
                     <p className="font-bold text-[#187b5b]">{money.format(post.rent)} đ <span className="text-xs font-normal text-[#819188]">/ tháng</span></p>
@@ -210,12 +213,7 @@ export default function PostList({ posts, type, user }: PostListProps) {
           onCreated={() => setSuccess(type === "roommate" ? "Đăng tin thành công." : "Gửi review thành công.")}
         />
       )}
-      {verificationOpen && (
-        <StudentVerificationForm
-          initiallyOpen
-          triggerLabel="Xác thực để đăng bài"
-        />
-      )}
+
     </>
   );
 }

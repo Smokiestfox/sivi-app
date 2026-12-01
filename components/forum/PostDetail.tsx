@@ -1,3 +1,4 @@
+import SharePostButton from "./SharePostButton";
 import { StarRating } from "@/components/ui/StarRating";
 import PostOwnerActions from "./PostOwnerActions";
 import PostGallery from "./PostGallery";
@@ -5,6 +6,7 @@ import Link from "next/link";
 import type { PostDto } from "@/server/posts/service";
 import type { CurrentUser } from "@/server/auth/current-user";
 import CommentForm from "@/components/interaction/CommentForm";
+import MentionText from "@/components/interaction/MentionText";
 import CommentList, { type CommentListItem } from "@/components/interaction/CommentList";
 import { ReportButton } from "@/components/interaction/ReportForm";
 import VoteControls from "./VoteControls";
@@ -43,7 +45,7 @@ export default function PostDetail({ post, comments, user }: PostDetailProps) {
           <span className="rounded-full bg-[#e7f3ed] px-3 py-1 text-xs font-bold text-[#187b5b]">
             {post.type === "roommate" ? roomLabels[post.roomType] : placeLabels[post.placeType]}
           </span>
-          <span className="text-sm text-[#819188]">Đăng bởi {post.author.name}</span>
+          <span className="text-sm text-[#819188]">Đăng bởi {post.author.name}{post.author.university && ` · ${post.author.university}`}</span>
           <time className="text-sm text-[#819188]" dateTime={post.createdAt}>
             {Number.isNaN(createdAt.getTime()) ? "" : dateFormatter.format(createdAt)}
           </time>
@@ -59,7 +61,7 @@ export default function PostDetail({ post, comments, user }: PostDetailProps) {
 
 
         <h2 className="mt-7 text-lg font-bold text-[#18352d]">Mô tả &amp; trải nghiệm</h2>
-        <div className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-[#36564a]">{post.content}</div>
+        <div className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-[#36564a]"><MentionText content={post.content} /></div>
 
 
 
@@ -114,7 +116,8 @@ export default function PostDetail({ post, comments, user }: PostDetailProps) {
       </aside>
       </div>
 
-      <CommentList comments={comments} user={viewer}>
+      <div className="mt-4"><SharePostButton postId={post.id} /></div>
+      <CommentList comments={comments} user={viewer} postId={post.id} total={post.counts.comments}>
         <CommentForm postId={post.id} user={viewer} postStatus="active" />
       </CommentList>
     </article>

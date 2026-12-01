@@ -76,7 +76,7 @@ function cookiePair(response: Response, name: string) {
 }
 
 async function beginFlow() {
-  const response = await start();
+  const response = await start(new Request(origin + "/api/auth/google?next=/review"));
   expect(response.status).toBe(303);
   const authorization = new URL(response.headers.get("location")!);
   tokenClaims.nonce = authorization.searchParams.get("nonce");
@@ -105,14 +105,14 @@ function logoutRequest(cookie: string, requestOrigin = origin) {
 }
 
 describe("Google authorization boundary", () => {
-  it("reports missing OAuth credentials without redirecting", async () => {
+  it("returns to the dedicated login when OAuth credentials are missing", async () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "");
-    expect((await start()).status).toBe(503);
+    expect((await start(new Request(origin + "/api/auth/google?next=/review"))).headers.get("location")).toContain("/login?error=google");
   });
 
   it("sets an HTTPS host-only flow cookie and starts an OIDC request with PKCE", async () => {
     vi.stubEnv("APP_URL", "https://sivi.example");
-    const response = await start();
+    const response = await start(new Request(origin + "/api/auth/google?next=/review"));
     expect(response.status).toBe(303);
     expect(response.headers.get("cache-control")).toBe("no-store");
     const location = new URL(response.headers.get("location")!);
@@ -130,7 +130,7 @@ describe("Google authorization boundary", () => {
   it("rejects a mismatched state before calling the token endpoint", async () => {
     const flow = await beginFlow();
     const response = await completeFlow("wrong-state", flow.cookie);
-    expect(response.headers.get("location")).toBe(origin + "/?authError=google_login_failed");
+    expect(response.headers.get("location")).toBe(origin + "/login?next=%2Freview&error=google");
     expect(setCookie(response, "sivi_session")).toBeUndefined();
     expect(setCookie(response, "sivi_oauth")).toMatch(/Max-Age=0/i);
     expect(tokenRequest).toBeUndefined();
@@ -143,7 +143,7 @@ describe("Google authorization boundary", () => {
     transaction.expiresAt = Date.now() - 1;
     const expired = "sivi_oauth=" + Buffer.from(JSON.stringify(transaction)).toString("base64url");
     const response = await completeFlow(flow.state, expired);
-    expect(response.headers.get("location")).toContain("authError=google_login_failed");
+    expect(response.headers.get("location")).toContain("error=google");
     expect(tokenRequest).toBeUndefined();
   });
 });
@@ -154,7 +154,7 @@ describe.skipIf(!hasTestDatabase)("Google sessions with PostgreSQL", () => {
   it("creates a guest session, uses the configured callback, and revokes it on logout", async () => {
     const flow = await beginFlow();
     const response = await completeFlow(flow.state, flow.cookie);
-    expect(response.headers.get("location")).toBe(origin + "/");
+    expect(response.headers.get("location")).toBe(origin + "/login?next=%2Freview");
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(tokenRequest?.get("redirect_uri")).toBe(origin + callbackPath);
     const verifier = tokenRequest?.get("code_verifier");
@@ -215,11 +215,11 @@ describe.skipIf(!hasTestDatabase)("Google sessions with PostgreSQL", () => {
 
   it("refuses to link a different Google subject by email", async () => {
     const first = await beginFlow();
-    expect((await completeFlow(first.state, first.cookie)).headers.get("location")).toBe(origin + "/");
+    expect((await completeFlow(first.state, first.cookie)).headers.get("location")).toBe(origin + "/login?next=%2Freview");
     tokenClaims.sub = "different-google-subject";
     const second = await beginFlow();
     const response = await completeFlow(second.state, second.cookie);
-    expect(response.headers.get("location")).toContain("authError=google_login_failed");
+    expect(response.headers.get("location")).toContain("error=google");
     expect(setCookie(response, "sivi_session")).toBeUndefined();
     expect(await testDb.select().from(sessions)).toHaveLength(1);
     expect(await testDb.select().from(users).where(eq(users.googleId, "different-google-subject"))).toEqual([]);
@@ -231,7 +231,7 @@ describe.skipIf(!hasTestDatabase)("Google sessions with PostgreSQL", () => {
     if (reason === "nonce") tokenClaims.nonce = "wrong-nonce";
     if (reason === "email_verified") tokenClaims.email_verified = false;
     const response = await completeFlow(flow.state, flow.cookie);
-    expect(response.headers.get("location")).toContain("authError=google_login_failed");
+    expect(response.headers.get("location")).toContain("error=google");
     expect(setCookie(response, "sivi_session")).toBeUndefined();
     expect(await testDb.select().from(sessions)).toEqual([]);
   });

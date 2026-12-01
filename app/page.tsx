@@ -21,19 +21,13 @@ async function loadRoommateFeed() {
   }
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ authError?: string }> }) {
-  const { authError } = await searchParams;
+export default async function HomePage() {
   const result = await loadRoommateFeed();
   if (result.error) {
     return <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6"><ErrorState title="Chưa thể tải tin tìm chỗ ở">Dịch vụ đọc bài đang gặp sự cố. Vui lòng thử tải lại trang sau.</ErrorState></main>;
   }
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      {authError === "google_login_failed" && (
-        <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-          Không thể đăng nhập bằng Google. Vui lòng thử lại.
-        </p>
-      )}
       <section className="community-hero" aria-labelledby="home-title">
         <div className="community-hero-content">
           <p className="community-hero-eyebrow">Cộng đồng sinh viên Làng Đại học</p>

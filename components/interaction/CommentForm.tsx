@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition, type FormEvent } from "react";
-import StudentVerificationForm from "@/components/profile/StudentVerificationForm";
+import MentionPicker from "./MentionPicker";
 
 export interface CommentFormUser {
   role: "guest" | "student" | "admin";
@@ -13,6 +14,8 @@ export interface CommentFormProps {
   postId: number;
   /** Pass the current session user from the server; null means signed out. */
   user: CommentFormUser | null;
+  parentId?: number;
+  onSent?: () => void;
   postStatus?: "active" | "hidden";
 }
 
@@ -40,6 +43,8 @@ export default function CommentForm({
   postId,
   user,
   postStatus = "active",
+  parentId,
+  onSent,
 }: CommentFormProps) {
   const router = useRouter();
   const inputId = useId();
@@ -79,7 +84,7 @@ export default function CommentForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ content: submittedContent }),
+        body: JSON.stringify({ content: submittedContent, parentId }),
       });
 
       if (!response.ok) {
@@ -92,7 +97,9 @@ export default function CommentForm({
           typeof result.error === "string" &&
           result.error.trim()
             ? result.error
-            : fallbackError(response.status);
+            : result !== null && typeof result === "object" && "error" in result &&
+              result.error !== null && typeof result.error === "object" && "message" in result.error &&
+              typeof result.error.message === "string" ? result.error.message : fallbackError(response.status);
         setError(message);
       } else {
         saved = true;
@@ -107,6 +114,7 @@ export default function CommentForm({
     if (saved) {
       setContent("");
       setSuccess("Đã đăng bình luận.");
+      onSent?.();
       // The page reads comments on the server; COM-01 must invalidate any cached reads.
       startTransition(() => router.refresh());
     }
@@ -126,7 +134,7 @@ export default function CommentForm({
               ? "Xác thực email trường để bình luận."
               : "Chỉ sinh viên đã xác thực mới được bình luận."}
         </p>
-        {user?.role === "guest" && <StudentVerificationForm triggerLabel="Xác thực để bình luận" />}
+        {(!user || user.role === "guest") && <Link href={`/login?next=/posts/${postId}`} className="font-semibold text-[#187b5b]">{user ? "Xác thực để bình luận" : "Đăng nhập"}</Link>}
       </div>
     );
   }
@@ -152,6 +160,11 @@ export default function CommentForm({
         placeholder="Chia sẻ ý kiến của bạn..."
         className="w-full bg-[#fffefa] rounded-xl border border-[#dce4dd] px-4 py-3 outline-none focus:border-[#187b5b] disabled:opacity-60"
       />
+      <MentionPicker disabled={busy} onSelect={(token) => setContent((current) => {
+        const next = [current.trimEnd(), token].filter(Boolean).join(" ");
+        if (next.length <= MAX_CONTENT_LENGTH) return next;
+        return current;
+      })} />
       {error && <p id={errorId} role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       {success && <p role="status" className="mt-2 text-sm text-[#187b5b]">{success}</p>}
       <button
@@ -159,7 +172,7 @@ export default function CommentForm({
         disabled={busy}
         className="mt-3 rounded-full bg-[#187b5b] px-5 py-2.5 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#187b5b] disabled:opacity-60"
       >
-        {submitting ? "Đang kiểm duyệt..." : refreshing ? "Đang cập nhật..." : "Gửi bình luận"}
+        {submitting ? "Đang kiểm duyệt..." : refreshing ? "Đang cập nhật..." : parentId ? "Gửi phản hồi" : "Gửi bình luận"}
       </button>
     </form>
   );

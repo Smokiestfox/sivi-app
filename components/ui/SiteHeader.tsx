@@ -16,6 +16,7 @@ export default async function SiteHeader() {
           <Link href="/" className="whitespace-nowrap hover:text-[#187b5b]">Tìm chỗ ở</Link>
           <Link href="/review" className="whitespace-nowrap hover:text-[#187b5b]">Review địa điểm</Link>
           {user && <Link href="/profile" className="whitespace-nowrap hover:text-[#187b5b]">Nội dung của tôi</Link>}
+          {user?.role === "student" && user.isVerified && <Link href="/mentions" className="whitespace-nowrap hover:text-[#187b5b]">Lượt nhắc</Link>}
           {user?.role === "admin" && <Link href="/admin" className="whitespace-nowrap hover:text-[#187b5b]">Quản trị</Link>}
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:ml-0">
@@ -30,12 +31,7 @@ export default async function SiteHeader() {
               <LogoutButton />
             </>
           ) : (
-            <a
-              href="/api/auth/google"
-              className="rounded-full bg-[#187b5b] px-4 py-2 text-sm font-bold text-white"
-            >
-              Đăng nhập
-            </a>
+            <Link href="/login" className="rounded-full bg-[#187b5b] px-4 py-2 text-sm font-bold text-white">Đăng nhập</Link>
           )}
         </div>
       </div>

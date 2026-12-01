@@ -1,3 +1,4 @@
+import { recordAuth } from "../../../server/auth/events";
 import { requireReportStudent } from "../../../server/reports/auth";
 import { createReport, ReportError } from "../../../server/reports/service";
 
@@ -36,6 +37,6 @@ export async function POST(request: Request) {
     }
     // Do not expose SQL details or log the report text/session to the browser or logs.
     console.error("Report creation failed.", { name: error instanceof Error ? error.name : "UnknownError" });
-    return json({ error: "Hệ thống đang bận, vui lòng thử lại sau.", code: "INTERNAL_ERROR" }, 500);
+    return recordAuth("forum_reports", json({ error: "Hệ thống đang bận, vui lòng thử lại sau.", code: "INTERNAL_ERROR" }, 500));
   }
 }

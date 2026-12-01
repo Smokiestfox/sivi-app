@@ -2,6 +2,8 @@ import * as oidc from "openid-client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ForumError } from "../forum/errors";
+import { recordAuth } from "./events";
+import { loginDestination } from "./destination";
 import { authCookie, authOrigin, readAuthCookie } from "./config";
 import { createGoogleSession, sessionCookie, type GoogleProfile } from "./service";
 
@@ -14,6 +16,7 @@ const flowSchema = z.object({
   nonce: flowValue,
   verifier: flowValue,
   expiresAt: z.number().int(),
+  next: z.string().optional(),
 });
 const claimsSchema = z.object({
   sub: z.string().min(1).max(255),
@@ -82,10 +85,11 @@ function googleProfile(claims: unknown): GoogleProfile {
   };
 }
 
-export async function startGoogleLogin() {
+export async function startGoogleLogin(next?: string) {
   const origin = authOrigin();
   const config = await googleConfiguration();
   const flow = {
+    next: loginDestination(next),
     state: oidc.randomState(),
     nonce: oidc.randomNonce(),
     verifier: oidc.randomPKCECodeVerifier(),
@@ -111,7 +115,7 @@ export async function startGoogleLogin() {
 
 export async function finishGoogleLogin(request: Request) {
   const origin = authOrigin();
-  const home = new URL("/", origin);
+  const home = new URL("/login", origin);
   const flow = readFlow(request, origin);
   let token: string | undefined;
 
@@ -130,9 +134,10 @@ export async function finishGoogleLogin(request: Request) {
     }
   }
 
-  if (!token) home.searchParams.set("authError", "google_login_failed");
+  home.searchParams.set("next", loginDestination(flow?.next));
+  if (!token) home.searchParams.set("error", "google");
   const response = redirect(home);
   response.cookies.set({ ...authCookie(origin, "sivi_oauth", 0), value: "" });
   if (token) response.cookies.set({ ...sessionCookie(origin), value: token });
-  return response;
+  return recordAuth("google_callback", response, Boolean(token));
 }

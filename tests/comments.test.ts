@@ -46,6 +46,23 @@ describe.skipIf(!hasTestDatabase)("comments with PostgreSQL", () => {
     expect((await createComment(postId, "Không được ghi")).status).toBe(404);
   });
 
+  it("keeps replies on their own post and resolves tags to verified member names", async () => {
+    const firstPost = await newPost();
+    const secondPost = await newPost();
+    const parent = await (await createComment(firstPost, "Bình luận gốc")).json();
+    const reply = () => jsonRequest({ parentId: parent.id, content: `Chào @[Tên giả](${actors.other.id})` });
+    expect((await POST(reply(), idContext(secondPost))).status).toBe(404);
+    const result = await POST(reply(), idContext(firstPost));
+    expect(result.status).toBe(201);
+    const child = await result.json();
+    expect(child).toMatchObject({ parentId: parent.id, postId: firstPost, author: { university: expect.any(String) } });
+    expect(child.content).toContain(`](${actors.other.id})`);
+    expect(child.content).not.toContain("Tên giả");
+    expect((await listComments(firstPost)).items).toHaveLength(2);
+    expect((await DELETE(deleteRequest(), idContext(parent.id))).status).toBe(200);
+    expect((await listComments(firstPost)).items).toMatchObject([{ id: child.id, parentId: null }]);
+  });
+
   it("rejects content and rechecks the parent after the AI call", async () => {
     const postId = await newPost();
     deps.moderate.mockResolvedValueOnce({ result: "rejected", reason: "Nội dung vi phạm" });

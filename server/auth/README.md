@@ -1,5 +1,9 @@
 # AUTH-01
 
+## Tài khoản quản trị toàn Sivi
+
+Đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` (ít nhất 16 ký tự ngẫu nhiên) trong `.env`, sau đó khởi động lại app. Mở `/login` để đăng nhập bằng email/mật khẩu. Lần đăng nhập đầu tạo tài khoản `admin` cùng hồ sơ `super_admin`; phiên cookie dùng chung toàn Sivi và đăng xuất qua nút hiện có. Không cần Google hay OTP cho tài khoản này. Mật khẩu chỉ nằm ở env phía server, không lưu vào DB. Mỗi lần đăng nhập thành công thay thế các phiên cũ của tài khoản này. Giới hạn 10 lần sai trong 15 phút trên mỗi tiến trình app; khi triển khai nhiều replica cần giới hạn tập trung ở reverse proxy. Các thao tác dành riêng cho sinh viên vẫn yêu cầu tài khoản sinh viên đã xác thực.
+
 ## Cấu hình Google
 
 - Điền `APP_URL`, `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` trong `.env` ở máy chạy Next.js.
