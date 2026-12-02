@@ -32,11 +32,12 @@ flowchart LR
 
     SIVI -->|OAuth 2.0| GOOGLE["Google OAuth"]
     SIVI -->|SMTP| MAIL["Email trường"]
-    SIVI -->|HTTP| AI["AI moderation service"]
+    SIVI -->|SystemOne API| LAYA["Laya Multilingual"]
+    SIVI -->|HTTPS| QWEN["Alibaba/Qwen"]
     SIVI -->|SQL| DB[("PostgreSQL")]
 ```
 
-**Cách đọc:** người dùng đi vào SiVi; SiVi phụ thuộc Google, email, AI và database.
+**Cách đọc:** người dùng đi vào SiVi; SiVi kết nối Google OAuth, SMTP, Laya, Alibaba/Qwen và PostgreSQL.
 
 ## 3. Container
 
@@ -50,13 +51,14 @@ flowchart TB
 
     subgraph APP["Next.js app"]
         PAGE["Server Components"]
-        ROUTES["Route handlers<br/>ghi, OAuth callback, upload"]
+        ROUTES["Route handlers<br/>auth, ghi, tra cứu, health, media"]
         SERVICE["server/ services<br/>Drizzle + nghiệp vụ"]
     end
 
     DB[("PostgreSQL")]
     STORAGE[("storage/<br/>ảnh local")]
-    AI["Python FastAPI<br/>Laya"]
+    AI["Laya Multilingual"]
+    QWEN["Alibaba/Qwen"]
     GOOGLE["Google OAuth"]
     SMTP["SMTP"]
 
@@ -66,12 +68,13 @@ flowchart TB
     ROUTES --> SERVICE
     SERVICE -->|SQL| DB
     SERVICE -->|file system| STORAGE
-    SERVICE -->|HTTP| AI
+    SERVICE -->|HTTP SystemOne| AI
+    SERVICE -->|HTTPS mô tả ảnh| QWEN
     SERVICE -->|OAuth| GOOGLE
     SERVICE -->|SMTP| SMTP
 ```
 
-**Cách đọc:** trang đọc qua Server Components và service; route handlers chỉ phục vụ ghi, OAuth, upload.
+**Cách đọc:** trang đọc qua Server Components và service; route handlers phục vụ auth, mutation, tra cứu thành viên, health và media.
 
 ## 4. Component trong Next.js
 
@@ -94,7 +97,8 @@ flowchart LR
     subgraph INFRA["Infrastructure"]
         DB[("PostgreSQL")]
         STORAGE[("Storage")]
-        AI["AI service"]
+        AI["Laya Multilingual"]
+        QWEN["Alibaba/Qwen"]
         MAIL["SMTP"]
     end
 
@@ -113,9 +117,11 @@ flowchart LR
     VOTES --> DB
     REPORTS --> DB
     UPLOADS --> STORAGE
-    UPLOADS --> DB
+    POSTS --> UPLOADS
+    POSTS --> MOD
+    COMMENTS --> MOD
     MOD --> AI
-    MOD --> DB
+    MOD --> QWEN
 ```
 
 **Cách đọc:** controller chỉ điều phối; service chứa nghiệp vụ; infra là DB, storage, AI, mail.
@@ -146,28 +152,36 @@ sequenceDiagram
     participant UI as Next.js UI
     participant APP as Next.js
     participant MOD as Moderation service
-    participant AI as Python AI
+    participant QWEN as Alibaba/Qwen
+    participant AI as Laya Multilingual
     participant DB as PostgreSQL
 
     SV->>UI: Chọn ảnh và nhập bài
     UI->>APP: Gửi nội dung và ảnh
     APP->>APP: Kiểm tra quyền, Zod và ảnh bằng sharp
-    APP->>MOD: Kiểm duyệt toàn bộ văn bản
-    MOD->>AI: Gửi văn bản cần kiểm duyệt
+    opt Có ảnh mới
+        APP->>APP: Lưu ảnh WebP
+        APP->>MOD: Yêu cầu mô tả ảnh mới
+        MOD->>QWEN: Gửi ảnh WebP
+        QWEN-->>MOD: Mô tả ảnh hoặc lỗi
+    end
+    APP->>MOD: Kiểm duyệt văn bản và mô tả ảnh
+    MOD->>AI: POST /v1/systemone nếu bước mô tả thành công
 
     alt AI lỗi hoặc timeout
-        AI-->>MOD: Lỗi hoặc hết thời gian chờ
-        MOD-->>APP: Không có kết quả hợp lệ
-        APP-->>UI: Báo lỗi, không lưu bài
-    else AI trả kết quả
-        AI-->>MOD: Tags và điểm
+        MOD-->>APP: Kiểm duyệt không khả dụng
+        APP->>APP: Dọn ảnh mới
+        APP-->>UI: 503
+    else Laya trả kết quả hợp lệ
+        AI-->>MOD: Điểm từng nhãn
         MOD-->>APP: Kết quả kiểm duyệt
         alt Nội dung đạt
-            APP->>DB: Lưu bài ACTIVE, ảnh và moderation_log
+            APP->>DB: Lưu bài active, ảnh và moderation_log
             DB-->>APP: Đã lưu
             APP-->>UI: Thành công, làm mới trang
         else Nội dung vi phạm
-            APP-->>UI: Báo vi phạm, không lưu bài
+            APP->>APP: Dọn ảnh mới
+            APP-->>UI: 422
         end
     end
 ```
@@ -190,7 +204,7 @@ sequenceDiagram
 
     AD->>UI: Chọn Gỡ bài
     UI->>SERVER: xử lý báo cáo
-    SERVER->>DB: BEGIN, lock report + target
+    SERVER->>DB: BEGIN, lock target và các báo cáo pending
     SERVER->>DB: update target hidden + reports
     SERVER->>DB: COMMIT
     SERVER-->>UI: cập nhật xong, router.refresh()
@@ -202,22 +216,28 @@ sequenceDiagram
 
 ```mermaid
 flowchart TB
-    USER["Trình duyệt"] -->|localhost:3000| WEB["Next.js trên máy host"]
-    WEB -->|5432| DB[("PostgreSQL trong Compose")]
-    WEB -->|8100| AI["FastAPI trong Compose"]
-    WEB -->|đọc/ghi file| STORAGE[("storage/ trên host")]
-    AI --> MODEL[("Model files")]
+    USER["Trình duyệt"] -->|localhost:3000| LOCAL["Next.js trên host"]
+    USER -->|localhost:1416| WEB["Next.js trong Compose"]
+    LOCAL -->|localhost:5432| DB[("PostgreSQL trong Compose")]
+    WEB -->|postgres:5432| DB
+    LOCAL --> LOCAL_STORAGE[("storage/ trên host")]
+    WEB --> VOLUME[("sivi_uploads")]
+    LOCAL --> LAYA["Laya Multilingual"]
+    WEB --> LAYA
+    LOCAL --> QWEN["Alibaba/Qwen"]
+    WEB --> QWEN
 ```
 
-**Cách đọc:** Compose chỉ chạy PostgreSQL và AI; Next.js chạy trực tiếp trên máy phát triển.
+**Cách đọc:** chạy dev trên host ở cổng 3000 hoặc chạy web và DB qua Compose ở cổng 1416. Địa chỉ dịch vụ AI cấu hình theo môi trường.
 
 ## 9. State: bài đăng
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ACTIVE: AI pass
-    ACTIVE --> HIDDEN: Admin gỡ
-    HIDDEN --> [*]
+    [*] --> active: Tạo bài được AI duyệt
+    active --> active: Sửa bài được AI duyệt
+    active --> hidden: Admin gỡ qua báo cáo
+    active --> [*]: Chủ bài xóa
 ```
 
 ## 10. Công cụ

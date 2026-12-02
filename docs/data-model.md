@@ -1,12 +1,12 @@
 # Data model SiVi v2 — đối chiếu EERD & class diagram
 
-**Trạng thái:** quyết định cho MVP
+**Trạng thái:** đối chiếu với [schema Drizzle](../server/db/schema.ts) và [migrations](../server/db/migrations).
 **Mục tiêu:** giữ 14 thực thể cốt lõi và bỏ các bảng không cần cho MVP.
 **Stack áp dụng:** Next.js full-stack + PostgreSQL; không phụ thuộc Django.
 
 ## 1. Kết luận
 
-Data model gồm 14 bảng nghiệp vụ và một bảng session:
+Data model gồm 14 bảng nghiệp vụ và hai bảng hỗ trợ:
 
 1. Dùng khóa chính bigint thay cho int.
 2. Chuyển OTP từ Người dùng sang Yêu cầu xác thực.
@@ -15,7 +15,7 @@ Data model gồm 14 bảng nghiệp vụ và một bảng session:
 5. Thêm Nhật ký kiểm duyệt và Ảnh bài đăng thành bảng riêng.
 6. Giữ `sessions` để quản lý session; bỏ `post_tags` và `notifications`.
 
-Tags và điểm AI được ghi trong `moderation_logs`; Admin xem trạng thái `needs_review` ở màn quản trị. Chủ bài xem bài `HIDDEN` trong “Bài của tôi” với nhãn “đã bị gỡ”.
+Tags và điểm AI được ghi trong `moderation_logs`; Admin xem trạng thái `needs_review` ở màn quản trị. Danh sách “Bài của tôi” chỉ truy vấn bài `active`, nên bài bị gỡ không xuất hiện trong danh sách.
 
 ## 2. 14 bảng cốt lõi
 
@@ -36,7 +36,12 @@ Tags và điểm AI được ghi trong `moderation_logs`; Admin xem trạng thá
 | 13 | Báo cáo | reports | Đa hình post/comment |
 | 14 | Nhật ký kiểm duyệt | moderation_logs | Append-only |
 
-**Bảng hỗ trợ:** `sessions` lưu session do ứng dụng quản lý.
+**Bảng hỗ trợ:**
+
+| Bảng | Cột và ràng buộc |
+|---|---|
+| `sessions` | `token_hash varchar(64)` làm PK, `user_id bigint` FK tới `users` (cascade), `expires_at`, `created_at`. Index trên `user_id` và `expires_at`. |
+| `auth_events` | `id bigserial` làm PK, `flow varchar(24)`, `outcome varchar(30)`, `created_at`. Index trên `created_at`. |
 
 ## 3. Cột và ràng buộc chính
 
@@ -44,7 +49,7 @@ Tags và điểm AI được ghi trong `moderation_logs`; Admin xem trạng thá
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | name | varchar(200) | NOT NULL |
 | short_name | varchar(50) | NOT NULL |
 | created_at | timestamptz | NOT NULL |
@@ -54,19 +59,19 @@ Tags và điểm AI được ghi trong `moderation_logs`; Admin xem trạng thá
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | university_id | bigint | FK universities |
-| domain | varchar(255) | UNIQUE, lowercase |
+| domain | varchar(255) | UNIQUE; code tra cứu giá trị chuẩn hóa |
 | domain_type | enum | student, staff, alumni, other |
 | created_at | timestamptz | NOT NULL |
 
-UNIQUE (university_id, domain).
+Có `updated_at timestamptz NOT NULL` và UNIQUE (university_id, domain).
 
 ### users
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | google_id | varchar(255) | UNIQUE, NOT NULL |
 | email | varchar(254) | UNIQUE, NOT NULL |
 | university_email | varchar(254) | UNIQUE, NULL |
@@ -108,7 +113,7 @@ Giữ student_id và contact ở users để khớp class diagram; major/cohort 
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | user_id | bigint | FK users |
 | email | varchar(254) | NOT NULL |
 | university_id | bigint | FK universities |
@@ -121,7 +126,7 @@ Giữ student_id và contact ở users để khớp class diagram; major/cohort 
 | created_at | timestamptz | NOT NULL |
 
 Index: (user_id, status), (email, status), (otp_expires_at).  
-Partial unique: một pending/user, một pending/email.
+Service OTP dùng advisory transaction locks theo user và email; khi tạo yêu cầu mới, service vô hiệu các yêu cầu pending liên quan theo quy tắc trong [otp.ts](../server/auth/otp.ts).
 
 Đây là chỗ giải quyết mâu thuẫn: class diagram đặt OTP trong Người dùng, ánh xạ DB đặt trong Yêu cầu xác thực. Chọn Yêu cầu xác thực và cập nhật class diagram.
 
@@ -129,7 +134,7 @@ Partial unique: một pending/user, một pending/email.
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | author_id | bigint | FK users |
 | post_type | enum | roommate, review |
 | title | varchar(120) | NOT NULL |
@@ -167,12 +172,12 @@ area_m2 là Diện tích; room_type/district/amenities/contact_info là extensio
 | place_name | varchar(200) | NOT NULL |
 | place_type | enum | cafe, restaurant, street_food, photo, other |
 | reference_price | numeric(12,2) | NULL |
-| rating | smallint | 1..5 |
+| rating | numeric(2,1) | 0.5–5, bước 0.5 |
 | experience | text | NULL |
 | price_range | enum | low, medium, high |
-| wifi_rating | smallint | 1..5, NULL |
-| atmosphere_rating | smallint | 1..5, NULL |
-| service_rating | smallint | 1..5, NULL |
+| wifi_rating | numeric(2,1) | 0.5–5, bước 0.5 hoặc NULL |
+| atmosphere_rating | numeric(2,1) | 0.5–5, bước 0.5 hoặc NULL |
+| service_rating | numeric(2,1) | 0.5–5, bước 0.5 hoặc NULL |
 
 place_address dùng address ở posts; sub-rating là extension từ UI.
 
@@ -180,9 +185,9 @@ place_address dùng address ở posts; sub-rating là extension từ UI.
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | post_id | bigint | FK posts |
-| sort_order | smallint | >= 0 |
+| sort_order | smallint | NOT NULL, mặc định 0 |
 | storage_key | text | NOT NULL |
 | url | text | NOT NULL |
 | alt_text | varchar(255) | NULL |
@@ -198,10 +203,11 @@ UNIQUE (post_id, sort_order).
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | post_id | bigint | FK posts |
 | author_id | bigint | FK users |
 | content | text | 1..2000 |
+| parent_id | bigint | FK comments, NULL; ON DELETE SET NULL |
 | status | enum | active, hidden |
 | created_at | timestamptz | NOT NULL |
 | updated_at | timestamptz | NOT NULL |
@@ -217,13 +223,13 @@ UNIQUE (post_id, sort_order).
 
 PK: (user_id, post_id).
 
-Review-only: trigger hoặc service check posts.post_type = review. Nếu muốn chặt ở DB, thêm trigger BEFORE INSERT/UPDATE.
+[Vote service](../server/votes/service.ts) kiểm tra bài đang hiển thị và có `post_type = review`. Gửi cùng giá trị lần nữa sẽ bỏ vote.
 
 ### reports
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | post_id | bigint | FK posts, NULL |
 | comment_id | bigint | FK comments, NULL |
 | reporter_id | bigint | FK users |
@@ -237,13 +243,13 @@ Review-only: trigger hoặc service check posts.post_type = review. Nếu muốn
 
 CHECK: đúng một trong post_id/comment_id.  
 CHECK: pending thì resolved_by/resolved_at NULL; khác pending thì NOT NULL.  
-UNIQUE: (reporter_id, post_id) và (reporter_id, comment_id), có điều kiện NULL.
+UNIQUE (`post_id`, `reporter_id`) và (`comment_id`, `reporter_id`). Mỗi người có tối đa một báo cáo cho mỗi đối tượng.
 
 ### moderation_logs
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id | bigint | PK |
+| id | bigserial | PK |
 | post_id | bigint | ID bài, NULL |
 | comment_id | bigint | ID bình luận, NULL |
 | content_type | varchar(20) | post, comment |
@@ -257,7 +263,7 @@ UNIQUE: (reporter_id, post_id) và (reporter_id, comment_id), có điều kiện
 | model_version | varchar(100) | NOT NULL |
 | scanned_at | timestamptz | NOT NULL |
 
-CHECK: đúng một trong post_id/comment_id. Append-only; ID là tham chiếu lịch sử, không có FK cascade khi nội dung bị xóa.
+CHECK: đúng một trong `post_id`/`comment_id`. Service ghi thêm log khi nội dung được duyệt. Hai cột ID là tham chiếu lịch sử, có thể còn sau khi nội dung bị xóa.
 
 ## 4. Class diagram cần sửa
 
@@ -281,7 +287,7 @@ Giữ kế thừa Người dùng.
 
 Giữ kế thừa Bài đăng.
 
-Ghi rõ quan hệ composition one-to-one ở DB: posts.id = roommate_posts.post_id = review_posts.post_id.
+Mỗi bảng con dùng `post_id` làm PK và FK tới `posts.id`. Service ghi bảng con tương ứng với `posts.post_type`.
 
 ### 4.4. Bình chọn
 
@@ -299,7 +305,7 @@ Quan hệ: gắn đúng một trong Bài đăng/Bình luận; Quản trị viên
 
 Bổ sung policy_version, model_version, labels/scores, content_type.
 
-Quan hệ: gắn đúng một trong Bài đăng/Bình luận; mỗi revision có log riêng.
+Quan hệ: gắn đúng một trong Bài đăng/Bình luận; mỗi lượt tạo hoặc sửa được duyệt có log riêng.
 
 ### 4.7. Ảnh bài đăng
 
@@ -307,7 +313,7 @@ Bổ sung post_id, alt_text, UNIQUE(post_id, sort_order).
 
 ### 4.8. ID type
 
-Class cũ ghi int. Chốt dùng bigint cho tất cả PK/FK; cập nhật class diagram int -> bigint.
+ID số dùng `bigserial`/`bigint` trong PostgreSQL, ánh xạ `number` trong Drizzle. `sessions` dùng hash chuỗi làm PK.
 
 ## 5. Mapping EERD cũ → bảng mới
 
@@ -333,27 +339,39 @@ Class cũ ghi int. Chốt dùng bigint cho tất cả PK/FK; cập nhật class 
 ~~~mermaid
 erDiagram
     universities ||--o{ university_domains : has
-    universities ||--o{ users : belongs
+    universities |o--o{ users : belongs
+    universities ||--o{ verification_requests : verifies
     users ||--o| student_profiles : student
     users ||--o| admin_profiles : admin
     users ||--o{ verification_requests : requests
+    users ||--o{ sessions : owns
     users ||--o{ posts : writes
     posts ||--o| roommate_posts : roommate
     posts ||--o| review_posts : review
     posts ||--o{ post_images : has
     posts ||--o{ comments : has
+    users ||--o{ comments : writes
+    comments |o--o{ comments : parent
     posts ||--o{ votes : receives
     users ||--o{ votes : casts
-    posts ||--o{ reports : reported_post
-    comments ||--o{ reports : reported_comment
+    posts |o--o{ reports : reported_post
+    comments |o--o{ reports : reported_comment
     users ||--o{ reports : reports
-    posts ||--o{ moderation_logs : scanned_post
-    comments ||--o{ moderation_logs : scanned_comment
+    users |o--o{ reports : resolves
+    moderation_logs {
+        bigint post_id "Tham chieu lich su"
+        bigint comment_id "Tham chieu lich su"
+    }
+    auth_events {
+        bigint id PK
+        varchar flow
+        varchar outcome
+    }
 ~~~
 
 ## 7. Kết luận
 
 - 14 thực thể cốt lõi giữ nguyên.
-- Class diagram đã sửa OTP, Bình chọn, Báo cáo, Nhật ký, Ảnh, ID type.
-- Database có bảng `sessions`; bỏ `post_tags`, `notifications` và `moderation_jobs`.
+- Mục 4 liệt kê các điểm cần cập nhật khi dùng lại class diagram gốc.
+- Schema có thêm `sessions` và `auth_events`. @mention lưu trong nội dung bài/bình luận.
 - Mô hình tuân thủ EERD/class diagram ở mức logic, với các điều chỉnh đã ghi nhận.

@@ -1,21 +1,15 @@
-# ADR-0001: Next.js full-stack + PostgreSQL + Python AI
+# ADR-0001 — Next.js full-stack + PostgreSQL + Python AI
 
-**Trạng thái:** chấp nhận cho MVP
 **Ngày:** 07/11/2026
 
-## Bối cảnh
+**Trạng thái:** Quyết định ban đầu của MVP. Tích hợp AI và cách chạy Compose đã thay đổi.
 
-- Không cần realtime.
-- Cần upload ảnh thật nhưng đồ án có thể chạy local, dự định deploy, có domain
+## Quyết định ban đầu
 
-## Quyết định
+Giữ Next.js full-stack và PostgreSQL. Dùng Drizzle cho dữ liệu, `openid-client` cho Google OAuth, OTP và session do ứng dụng quản lý. Ảnh lưu trên hệ thống tệp. Phương án ban đầu gọi Laya thông qua FastAPI và chạy Next.js trên máy host khi demo.
 
-Giữ Next.js full-stack, PostgreSQL và Python FastAPI. Demo chạy PostgreSQL + AI bằng Docker Compose; Next.js chạy trực tiếp trên máy host. Server Components đọc dữ liệu qua service có Drizzle; route handlers chỉ phục vụ ghi, OAuth callback, upload và health check. Dùng `openid-client` cho Google OAuth; OTP và session vẫn do ứng dụng tự quản lý. Ảnh lưu trong `storage/`.
+## Triển khai hiện tại
 
-## Hệ quả
+Next.js gọi Laya Multilingual trực tiếp và gọi Alibaba/Qwen để lấy mô tả ảnh mới. FastAPI được giữ dưới profile Compose `legacy-ai`. Compose hỗ trợ chạy web và PostgreSQL cùng với volumes cho DB và ảnh. Các trang forum đọc dữ liệu phía server; route tra cứu thành viên hỗ trợ gợi ý @mention.
 
-- Một runtime web, một runtime AI.
-- Không cần Django, Redis, Celery, S3/MinIO hoặc VPS cho MVP.
-- AI kiểm duyệt đồng bộ; lỗi/timeout thì fail closed.
-- UI được port dần từ branch an.
-- Không thêm REST API đọc, repository riêng, client query cache hay E2E framework.
+Xem [kiến trúc hiện tại](../architecture.md) và [cách triển khai](../operations.md).

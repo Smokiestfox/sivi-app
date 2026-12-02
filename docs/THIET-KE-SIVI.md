@@ -13,9 +13,7 @@
 | 4 | Nguyễn Minh Đạt | 2410694 |
 | 5 | Ngô Quý Chính | 2410405 |
 
-> Đây là tài liệu tham khảo yêu cầu nghiệp vụ và UI. PDF và thư mục hình minh họa được dẫn trong tài liệu gốc hiện không có trong skeleton này. Khi có điểm khác nhau, dùng các quyết định MVP trong [architecture.md](architecture.md), [data-model.md](data-model.md), [diagrams.md](diagrams.md) và [testing.md](testing.md) làm nguồn thực hiện.
-
-> **Phạm vi MVP cho nhóm 5 người:** làm theo P0 trước (UC01, UC02, UC03–UC06, UC09), tiếp đến P1 (UC07 bắt buộc, UC08, UC10–UC11); chỉ làm P2 (UC12–UC14) nếu còn thời gian. Không triển khai hàng đợi/worker, kiểm duyệt tệp bằng OCR/ASR, REST API đọc, thông báo trong app hay hạ tầng VPS cho demo.
+> Tài liệu giữ các yêu cầu đồ án và use case gốc. Mục 3 lưu mô tả mockup gốc; PDF và hình minh họa không có trong repo. Mục 6–7 ghi lại mô hình thiết kế ban đầu. Chi tiết đang triển khai nằm trong [kiến trúc](architecture.md), [schema](data-model.md), [sơ đồ](diagrams.md) và [vận hành](operations.md).
 
 ---
 
@@ -40,18 +38,18 @@ Cả hai loại bài đều hỗ trợ bình luận. Mục tiêu:
 
 **Trong phạm vi:**
 
-- Đăng nhập bằng Google OAuth; tài khoản thường chỉ được xem nội dung.
+- Đăng nhập bằng Google OAuth; tài khoản thường có thể đọc nội dung và xác thực email trường. Super admin có trang đăng nhập bằng mật khẩu.
 - Xác thực sinh viên bằng OTP gửi tới email trường; tên miền phải nằm trong danh sách trường được hỗ trợ.
 - Forum roommate/trọ và forum review địa điểm, có CRUD cho bài đăng của chính mình.
 - Up/down vote chỉ có ở bài review; bài roommate không có vote.
 - Bình luận trên cả hai loại bài; người viết được sửa/xóa bình luận của mình.
 - AI moderation cho mọi bài đăng và bình luận, kể cả khi sửa lại, trước khi hiển thị.
-- Báo cáo bài vi phạm; Admin xử lý báo cáo và gỡ nội dung.
+- Báo cáo bài hoặc bình luận vi phạm; Admin xử lý báo cáo và gỡ nội dung.
 
 **Ngoài phạm vi:**
 
 - Xác thực bằng ảnh thẻ sinh viên hoặc OCR (đã thay bằng OTP qua email trường).
-- AI moderation cho ảnh; AI chỉ kiểm tra nội dung văn bản.
+- OCR/ASR và trích xuất nội dung từ tài liệu đính kèm. Ảnh bài đăng được xử lý theo mục 8.
 - Nhắn tin riêng giữa người dùng; liên hệ qua thông tin contact trong bài đăng.
 
 ### 1.3. Tech stack
@@ -61,7 +59,7 @@ Cả hai loại bài đều hỗ trợ bình luận. Mục tiêu:
 | Web | Next.js full-stack, React, TypeScript, Ant Design |
 | Database | PostgreSQL, Drizzle ORM, Zod |
 | Authentication | `openid-client` cho Google OAuth; OTP và session do ứng dụng quản lý |
-| AI moderation | FastAPI + Laya Multilingual chạy local, Next.js gọi đồng bộ |
+| AI moderation | Next.js gọi trực tiếp Laya Multilingual; Alibaba/Qwen mô tả ảnh mới |
 | Ảnh | Lưu local trong `storage/`, dùng `sharp` để xác thực và resize |
 | Test | Vitest cho business rule; pytest cho AI service |
 | UI design | Figma |
@@ -73,7 +71,7 @@ Cả hai loại bài đều hỗ trợ bình luận. Mục tiêu:
 | Người dùng (Google) | Đăng nhập bằng Google, xem bài roommate và review, yêu cầu xác thực sinh viên. |
 | Sinh viên đã xác thực | Mọi quyền của Người dùng, cộng thêm đăng bài, bình luận, báo cáo, vote bài review. |
 | Admin (thành viên nhóm) | Xử lý báo cáo, gỡ nội dung vi phạm (bài hoặc bình luận). |
-| AI Service | Kiểm duyệt nội dung tự động; model chạy local, gọi qua API. |
+| AI | Laya chấm điểm văn bản; Alibaba/Qwen mô tả ảnh để đưa vào lượt chấm điểm. |
 
 ### 1.5. Nhóm tính năng
 
@@ -214,7 +212,7 @@ UC01, UC04 và UC06 không có scenario chi tiết trong tài liệu gốc.
 **Hậu điều kiện thành công:** bài review được lưu, hiển thị, có thể nhận vote và bình luận; kết quả kiểm duyệt được ghi log.  
 **Hậu điều kiện thất bại:** bài không lưu, không hiển thị; nội dung còn trên form.
 
-**Trường dữ liệu (theo luồng và UI):** tiêu đề, nội dung review, tên địa điểm, địa chỉ, loại địa điểm (quán ăn, cafe, photo...), đánh giá sao, mức giá, loại không gian, tiện ích, ảnh (tùy chọn).
+**Trường dữ liệu (theo luồng và UI):** tiêu đề, nội dung review, tên địa điểm, địa chỉ, loại địa điểm (quán ăn, cafe, photo...), đánh giá tổng thể, mức giá, giá tham khảo, điểm Wi-Fi/không gian/phục vụ và ảnh tùy chọn.
 
 **Luồng chính:**
 
@@ -281,15 +279,14 @@ UC01, UC04 và UC06 không có scenario chi tiết trong tài liệu gốc.
 
 **Luồng chính:**
 
-1. Hệ thống nhận nội dung văn bản từ use case gọi.
-2. Gửi nội dung tới model kiểm duyệt qua API.
-3. Model trả nhãn đạt hoặc vi phạm.
-4. Hệ thống trả kết quả về use case gọi.
-5. Sau khi use case gọi lưu nội dung thành công, ghi kết quả vào Nhật ký kiểm duyệt, gắn với bài hoặc bình luận vừa lưu.
+1. Hệ thống nhận nội dung và lấy mô tả ảnh mới nếu có.
+2. Next.js gửi văn bản và mô tả ảnh tới Laya theo mục 8.
+3. Laya trả xác suất cho từng câu hỏi. Policy trong Next.js quyết định duyệt, từ chối hoặc gắn cờ xem lại.
+4. Nội dung được duyệt và Nhật ký kiểm duyệt được ghi trong cùng transaction.
 
 **Thay thế / ngoại lệ:**
 
-- **A1:** model trả nhãn vi phạm → trả “vi phạm” kèm lý do để use case gọi từ chối ngay (BR8). Nội dung không lưu nên kết quả chỉ ghi log hệ thống, không ghi Nhật ký kiểm duyệt.
+- **A1:** policy từ chối → trả “vi phạm” kèm lý do để use case gọi từ chối ngay (BR8). Nội dung không lưu nên kết quả chỉ ghi log hệ thống, không ghi Nhật ký kiểm duyệt.
 - **E1:** AI Service lỗi/timeout → ghi log, trả “không kiểm duyệt được”; use case gọi từ chối đăng/sửa và hiển thị “Hệ thống đang bận, vui lòng thử lại sau”.
 - **E2:** model trả kết quả không hợp lệ → xử lý như E1.
 
@@ -311,8 +308,8 @@ UC01, UC04 và UC06 không có scenario chi tiết trong tài liệu gốc.
 **Thay thế / ngoại lệ:**
 
 - **A1:** Admin kết luận vi phạm và chọn “Gỡ bài” → chuyển sang UC11, sau đó quay lại bước 5.
-- **A2:** nội dung có nhiều báo cáo → hiển thị số lượng để cân nhắc (BR9); quyết định áp dụng cho tất cả báo cáo của nội dung đó.
-- **E1:** nội dung đã bị người đăng xóa → thông báo, đóng báo cáo.
+- **A2:** nội dung có nhiều báo cáo → hiển thị số lượng để cân nhắc (BR9); quyết định áp dụng cho tất cả báo cáo đang chờ của nội dung đó.
+- **E1:** chủ nội dung đã xóa → DB xóa các báo cáo liên quan theo FK cascade; thao tác trên báo cáo cũ trả 404.
 - **E2:** báo cáo đã được Admin khác xử lý → thông báo, quay về danh sách.
 - **E3:** lỗi hệ thống khi lưu quyết định → báo lỗi, báo cáo giữ “chờ xử lý”.
 
@@ -480,11 +477,10 @@ UC01, UC04 và UC06 không có scenario chi tiết trong tài liệu gốc.
 - Tên địa điểm.
 - Địa chỉ địa điểm.
 - Loại địa điểm (Cafe, Quán ăn, Photo, ...).
-- Đánh giá bằng sao (1–5).
+- Đánh giá từ 0,5 đến 5 sao, bước 0,5.
 - Mức giá (dưới 50k, 50k–150k, trên 150k, ...).
-- Loại không gian (Wifi, máy lạnh, ...).
-- Tiện ích (chỗ đậu xe, ...).
-- Ảnh (URL HTTPS, mỗi ảnh một dòng; không bắt buộc).
+- Giá tham khảo và điểm Wi-Fi, không gian, phục vụ (tùy chọn).
+- Tải ảnh JPEG/PNG/WebP tùy chọn, tối đa 5 ảnh/bài.
 
 **Modal báo cáo:**
 
@@ -513,7 +509,7 @@ Các nhánh chính trong diagram:
 - Kiểm tra tên miền email và kiểm tra email đã gắn tài khoản khác.
 - Sinh OTP, băm, lưu hạn 5 phút và gửi email.
 - Gửi lại OTP: vô hiệu OTP cũ trước khi sinh OTP mới.
-- OTP sai: tăng bộ đếm; quá 5 lần thì vô hiệu hóa.
+- OTP sai: tăng bộ đếm; khóa sau lần sai thứ năm.
 - OTP hết hạn: yêu cầu gửi lại.
 - Kiểm tra lại email trường trước khi gắn vào tài khoản (tránh race condition).
 
@@ -529,8 +525,8 @@ Các nhánh chính trong diagram:
 
 - Admin xem danh sách báo cáo trạng thái PENDING.
 - Kiểm tra trạng thái báo cáo và trạng thái nội dung trước khi cho xử lý.
-- Quyết định “Giữ bài”: báo cáo chuyển RESOLVED, decision KEEP.
-- Quyết định “Gỡ bài”: xác nhận, ghi lý do, chạy transaction ẩn nội dung và cập nhật báo cáo RESOLVED, decision REMOVE.
+- Quyết định “Giữ bài” chuyển các báo cáo đang chờ sang `resolved_keep`.
+- Quyết định “Gỡ bài” chuyển đối tượng sang `hidden` và các báo cáo đang chờ sang `resolved_remove` trong một transaction.
 - Nếu transaction lỗi: rollback, báo cáo và nội dung giữ nguyên trạng thái cũ.
 
 ---
@@ -629,164 +625,41 @@ Các điểm nghiệp vụ cần giữ khi triển khai:
 
 ## 8. AI Content Moderation
 
-### 8.1. Phạm vi và mục tiêu
+### 8.1. Đầu vào và luồng xử lý
 
-Module AI Moderation là dịch vụ độc lập nằm giữa thao tác tạo bài của sinh viên và bước công khai nội dung. Mục tiêu:
+- Tạo/sửa bài gửi tiêu đề, nội dung, địa chỉ và URL bản đồ. Bài roommate gửi thêm quận/huyện, yêu cầu, liên hệ và tiện ích. Bài review gửi thêm tên địa điểm và trải nghiệm. Bình luận gửi văn bản đã chuẩn hóa @mention.
+- Ảnh mới được chuẩn hóa sang WebP rồi gửi đến `qwen3.7-flash` qua `/chat/completions` của Alibaba. Mô tả trả về được nối vào văn bản bài. Khi sửa, ảnh cũ giữ lại qua `keepImageIds` không được gửi mô tả lại.
+- Next.js gửi trực tiếp đến Laya bằng `POST /v1/systemone`, với `model: "multilingual"`, `max_len: 2048`, `state: { title, body }` và năm câu hỏi trong `questions`. Nội dung dài chia đoạn 1.000 ký tự Unicode, chồng lấn 200 ký tự; lấy điểm lớn nhất của từng nhãn qua các đoạn.
 
-- Rút ngắn thời gian duyệt bài hợp lệ.
-- Phát hiện sớm nội dung có nguy cơ vi phạm.
-- Tự động gán tag phân loại bài viết.
-- Lưu kết quả có thể giải thích cho người dùng và Admin.
+### 8.2. Policy và phản hồi
 
-### 8.2. Đầu vào – đầu ra
-
-| Thành phần | Mô tả |
+| Điều kiện theo thứ tự ưu tiên | Kết quả |
 |---|---|
-| Đầu vào MVP | Văn bản sẽ hiển thị: tiêu đề, nội dung, địa chỉ, tiện ích và thông tin liên hệ. Ảnh không được OCR hay gửi cho AI. |
-| Đầu ra AI | Tags và điểm tin cậy/xác suất; không sinh đoạn văn tự do. |
-| Đầu ra nghiệp vụ | PASS hoặc REJECT. `needs_review` là cờ kiểm tra Admin, không phải trạng thái bài. |
-| Giới hạn | Không thay thế luật nội quy, bộ lọc tải tệp, phân quyền hoặc quy trình khiếu nại. |
+| Dịch vụ AI lỗi, hết thời gian, phản hồi sai schema hoặc Laya báo cắt đầu vào | HTTP 503. Thao tác dừng trước khi ghi nội dung. |
+| `violence >= 0.90` hoặc `sex >= 0.90` | HTTP 422. Nội dung bị từ chối. |
+| `violence > 0.15`, `sex > 0.15` hoặc `ragebait >= 0.50` | Duyệt và lưu `needs_review=true` để admin xem lại. |
+| Các trường hợp hợp lệ khác | Duyệt và lưu `needs_review=false`. |
 
-**Yêu cầu chức năng:**
+Năm nhãn gồm `violence`, `sex`, `ragebait`, `review` và `ask`. Mỗi nhãn có điểm từ 0 đến 1; nhãn từ 0,50 được đưa vào danh sách tag. Hai nhãn chủ đề `review` và `ask` dùng để phân loại.
 
-- Chỉ kiểm duyệt đồng bộ text bài đăng và bình luận; sửa nội dung thì kiểm duyệt lại.
-- Chỉ nội dung bạo lực hoặc tình dục vượt ngưỡng mới bị REJECT.
-- Điểm trung gian và ragebait được PASS, lưu `needs_review=true` trong `moderation_logs` để Admin xem.
-- AI lỗi, timeout hoặc trả sai cấu trúc thì fail closed: không lưu nội dung.
-- Không có queue, worker, OCR/ASR, retry pipeline hoặc trạng thái chờ duyệt trong MVP.
+### 8.3. Ghi dữ liệu và giới hạn thời gian
 
-### 8.3. Luồng MVP
+Laya có ngân sách chung 10 giây cho các đoạn của một lượt kiểm duyệt. Request mô tả mỗi ảnh có timeout 20 giây. Với nội dung được duyệt, transaction ghi nội dung và `moderation_logs` với điểm, tag, `policy_version`, `model_version` và cờ `needs_review`. Lượt bị từ chối và lỗi AI ghi vào log ứng dụng. FastAPI trong `ai-service/` là skeleton legacy.
 
-1. Next.js xác thực quyền và kiểm tra input bằng Zod.
-2. Service gửi text tới AI FastAPI đồng bộ với timeout.
-3. Policy trong Next.js trả PASS hoặc REJECT; điểm trung gian/ragebait chỉ bật cờ `needs_review`.
-4. Chỉ khi PASS, transaction lưu nội dung và moderation log append-only.
-5. Nếu AI lỗi/timeout/response sai cấu trúc, không lưu nội dung và báo lỗi cho người dùng.
+Nguồn triển khai trong [Laya client và policy](../server/moderation/service.ts), [mô tả ảnh](../server/moderation/image.ts) và [payload bài viết](../server/posts/payload.ts).
 
-### 8.4. Vì sao dùng Laya thay vì LLM sinh văn bản
+## 9. Ghi chú đối chiếu use case với triển khai
 
-| Tiêu chí | Laya Multilingual | LLM sinh văn bản |
-|---|---|---|
-| Hình thức đầu ra | Tag/giá trị xác suất có cấu trúc | Thường cần ràng buộc hoặc parse đầu ra |
-| Độ trễ | Không có vòng lặp sinh token; thuận lợi cho batch | Phụ thuộc số token sinh và cấu hình model |
-| Phần cứng | Encoder 322M tham số; chạy được CPU/GPU | Rất đa dạng theo kích thước model |
-| Khả năng xử lý | Phù hợp câu hỏi đóng, schema ổn định | Linh hoạt hơn với ngữ cảnh mở/đa phương thức |
-| Rủi ro | Sai nhãn, lệch xác suất, bỏ sót ngữ cảnh dài | Sai kết luận, chi phí/độ trễ biến thiên |
-
-Thông số tham khảo:
-
-- Checkpoint laya-multilingual; mmBERT-base; khoảng 322 triệu tham số; hơn 100 ngôn ngữ.
-- Context mặc định 1.024 token cho câu hỏi + nội dung.
-- Trọng số khoảng 644–647 MB (bf16/fp16); RAM/VRAM thực tế lớn hơn do activation và runtime.
-- Tốc độ công bố trên T4: 32,8 ms cho 1 câu hỏi; 72,3 ms cho 10 câu hỏi của multilingual. Đây không phải độ trễ end-to-end.
-- SDK có predict_batch; API /v1/systemone/batch giới hạn 64 states/request; batch nội bộ phải giới hạn theo memory.
-- Các tuyên bố “500 MB VRAM”, “512 bài/forward”, “nhanh hơn LLM 60–100 lần” chưa phải cam kết từ tài liệu nguồn.
-
-### 8.5. Bộ tag và chính sách
-
-| Tag | Loại | Diễn giải và hành động gợi ý |
-|---|---|---|
-| violence | Rủi ro | Đe dọa, cổ súy bạo lực, mô tả bạo lực đồ họa; không tự động đánh đồng bản tin học thuật hoặc thảo luận phê bình. |
-| sex | Rủi ro | Nội dung tình dục phản cảm/vi phạm nội quy; phân biệt bài học sức khỏe sinh sản với nội dung cần chặn. |
-| ragebait | Rủi ro/chất lượng | Kích động tranh cãi, cố ý công kích để câu tương tác; giai đoạn đầu ưu tiên chuyển duyệt thủ công. |
-| review | Chủ đề | Bài đánh giá trải nghiệm trường, môn học, sản phẩm, dịch vụ; được phép xuất hiện cùng ask. |
-| ask | Chủ đề | Bài đặt câu hỏi/tìm kiếm trợ giúp; không quyết định mức độ an toàn. |
-
-Hai lớp quyết định tách biệt:
-
-1. **Semantic tagging:** gắn nhãn review, ask (có thể bổ sung event, discussion, marketplace...). Đây là nhãn điều hướng, không phải điều kiện cấm.
-2. **Safety moderation:** gắn nhãn violence, sex, ragebait theo định nghĩa chính sách. Policy engine, không phải model, quyết định trạng thái bài dựa trên xác suất và độ nghiêm trọng.
-
-### 8.6. Ma trận quyết định
-
-| Điều kiện | Trạng thái | Phản hồi |
-|---|---|---|
-| Bạo lực/tình dục vượt ngưỡng | REJECT | Từ chối, không lưu nội dung. |
-| Điểm trung gian hoặc ragebait | PASS + `needs_review=true` | Đăng ACTIVE; Admin có thể xem log flagged. |
-| Không có rủi ro vượt ngưỡng | PASS | Đăng ACTIVE. |
-| AI lỗi, timeout hoặc response không hợp lệ | Lỗi hệ thống | Fail closed; không lưu nội dung. |
-
-Ngưỡng chính xác phải được kiểm thử trên model và bộ dữ liệu của nhóm; không coi các ngưỡng minh họa trong nghiên cứu là giá trị production.
-
-### 8.7. Data contract
-
-Input gửi Laya chỉ chứa text bài đăng/bình luận; định nghĩa nhãn do server kiểm soát. Coi mọi nội dung người dùng là dữ liệu không đáng tin cậy.
-
-**Payload phân loại:**
-
-~~~json
-{
-  "state": {
-    "title": "Review thư viện trường",
-    "body": "Mình đánh giá phòng đọc khá tốt. Ai biết giờ mở cửa?",
-    "attachment_text": ""
-  },
-  "questions": {
-    "violence": {
-      "type": "choice",
-      "instructions": "Evaluate violence policy.",
-      "criteria": {
-        "A": "contains prohibited violent threats or graphic violence",
-        "B": "does not contain prohibited violent content"
-      }
-    },
-    "review": {
-      "type": "choice",
-      "instructions": "Identify review topic.",
-      "criteria": {
-        "A": "a first-hand evaluation or review",
-        "B": "not a review"
-      }
-    }
-  },
-  "model": "multilingual"
-}
-~~~
-
-Trong triển khai, thêm trường sex và ragebait theo schema của Laya. Tag review/ask chỉ cần khi giao diện sản phẩm cần; không dùng tag chủ đề làm điều kiện cho phép đăng. Phía ứng dụng ánh xạ xác suất theo đúng response schema của model, không giả định option A luôn là kết quả đúng.
-
-**Kết quả chuẩn hóa cho backend:**
-
-~~~json
-{
-  "post_id": "P00152",
-  "result": "approved",
-  "tags": ["review", "ask"],
-  "risk_scores": {
-    "violence": 0.02,
-    "sex": 0.01,
-    "ragebait": 0.06
-  },
-  "reason_codes": [],
-  "policy_version": "moderation-v1",
-  "model_version": "laya-multilingual-pinned-revision",
-  "needs_review": true
-}
-~~~
-
-### 8.8. Triển khai và hiệu năng
-
-- Gọi AI đồng bộ; đặt timeout ở Next.js. Không lưu nháp hoặc trả thành công khi chưa có kết quả kiểm duyệt hợp lệ.
-- Lỗi/timeout/response sai schema: trả lỗi, không lưu nội dung (fail closed).
-- Demo local dùng Docker Compose cho AI và PostgreSQL; Next.js chạy trên máy host.
-- Chưa cần benchmark tải, queue, retry pipeline, VPS hay nhiều worker cho đồ án.
+| Use case | Hành vi hiện tại |
+|---|---|
+| UC01–UC02 | Google OAuth và OTP email trường. Admin có thêm luồng đăng nhập bằng mật khẩu. OTP lưu trong `verification_requests`, hạn 5 phút và khóa sau lần sai thứ năm. |
+| UC03–UC06, UC09, UC12 | Feed và trang chi tiết đọc phía server. Tạo/sửa bài dùng multipart và kiểm duyệt theo mục 8. Chủ bài có thể sửa/xóa bài đang hiển thị; bài bị admin gỡ chuyển sang `hidden`. |
+| UC07, UC14 | Bình luận hỗ trợ trả lời qua `parent_id` và @mention. Chỉ tác giả có thể sửa/xóa bình luận đang hiển thị; khi sửa sẽ kiểm duyệt lại. |
+| UC08, UC10–UC11 | Báo cáo nhắm vào bài hoặc bình luận. Admin xử lý tất cả báo cáo pending cùng đối tượng; Gỡ chuyển đối tượng sang `hidden`. |
+| UC13 | Vote chỉ áp dụng cho review. Gửi lại cùng chiều sẽ bỏ vote; gửi chiều ngược lại sẽ đổi vote. |
 
 ---
 
-## 9. Quyết định đã thống nhất cho MVP
-
-1. OTP lưu ở `verification_requests`; không lưu lặp các trường OTP trong user.
-2. Trạng thái bài chỉ `ACTIVE` hoặc `HIDDEN`; `REJECTED` không phải trạng thái bài.
-3. AI chạy đồng bộ, fail closed; quyết định nội dung chỉ PASS hoặc REJECT. Mức trung gian/ragebait là cờ `needs_review` trong moderation log.
-4. AI chỉ đọc văn bản. Ảnh là tùy chọn, lưu local và được xác thực/resize bằng `sharp`; không OCR hay quét ảnh bằng AI.
-5. Vote chỉ áp dụng cho bài review.
-6. Đọc dữ liệu bằng Server Components/service; không tạo REST API đọc, repository riêng, notifications hoặc `post_tags`.
-7. Không làm queue/worker, S3/MinIO hoặc VPS cho demo. Next.js chạy trên máy host; Compose chạy PostgreSQL và AI.
-8. Giới hạn validation MVP: title 1–120 ký tự, body 1–5000, comment 1–2000, tối đa 5 ảnh/bài, 5 MB/ảnh, JPEG/PNG/WebP.
-9. Admin xử lý báo cáo; chủ bài xem bài HIDDEN trong “Bài của tôi” với nhãn “đã bị gỡ”, không cần notification.
-10. UC07 bình luận thuộc P1 và cần ưu tiên vì yêu cầu môn học; nếu thiếu thời gian, cắt P2 trước.
-
----
 
 ## 10. Tài liệu tham khảo
 
