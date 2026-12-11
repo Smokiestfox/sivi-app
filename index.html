@@ -4,38 +4,64 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="SiVi kết nối sinh viên Làng Đại học để tìm phòng, tìm bạn ở ghép và chia sẻ trải nghiệm về những địa điểm quanh trường.">
-  <meta name="theme-color" content="#e9f5c6">
+  <meta name="theme-color" content="#f7fbf9">
   <title>SiVi — Tìm chỗ ở, khám phá Làng Đại học</title>
-  <link rel="stylesheet" href="style.css?v=images-1">
+  <link rel="stylesheet" href="style.css?v=mint-1">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
   <a class="skip" href="#noidung">Đến nội dung</a>
-  <header class="header wrap">
-    <a class="logo" href="./" aria-label="SiVi — Trang giới thiệu">sivi<span>.</span></a>
-    <nav aria-label="Điều hướng chính">
-      <a href="#kham-pha">Khám phá</a>
-      <a href="#bat-dau">Cách sử dụng</a>
-    </nav>
-    <a class="button outline" href="https://sivi.vn/">Vào SiVi</a>
+  <header class="site-header">
+    <div class="header wrap">
+      <a class="logo" href="./" aria-label="SiVi — Trang giới thiệu">sivi<span>.</span></a>
+      <nav aria-label="Điều hướng chính">
+        <a href="#kham-pha">Khám phá</a>
+        <a href="#bat-dau">Cách sử dụng</a>
+      </nav>
+      <a class="button outline" href="https://sivi.vn/">Vào SiVi</a>
+    </div>
   </header>
   <main id="noidung">
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow">Cộng đồng sinh viên Làng Đại học</p>
-        <h1 id="hero-title">Tìm chỗ ở.<br>Gặp bạn cùng nhà.</h1>
+        <h1 id="hero-title">Tìm chỗ ở.<br><span>Gặp bạn cùng nhà.</span></h1>
         <p class="intro">Từ một căn phòng gần trường đến một quán quen sau giờ học, khám phá Làng Đại học qua chia sẻ của những bạn đang sống ở đây.</p>
         <div class="actions">
           <a class="button fill" href="https://sivi.vn/">Tìm chỗ ở</a>
           <a class="button outline" href="https://sivi.vn/review">Xem review địa điểm</a>
         </div>
       </div>
-      <img class="hero-image" src="assets/community-hero.jpg" alt="Sinh viên trong khuôn viên trường">
+      <div class="hero-visual" aria-hidden="true">
+        <div class="screen screen-housing">
+          <div class="screen-top"><span class="screen-brand">sivi<b>.</b></span><span>Tìm chỗ ở</span></div>
+          <div class="screen-content">
+            <p class="screen-title">Chỗ ở quanh trường</p>
+            <div class="screen-filters"><span>Linh Trung</span><span>1–2 triệu</span></div>
+            <div class="screen-card">
+              <img src="assets/room-example.png" width="1000" height="667" alt="">
+              <div><strong>Phòng riêng gần trạm xe buýt</strong><span>1.800.000 đ / tháng</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="screen screen-review">
+          <div class="screen-top"><span class="screen-brand">sivi<b>.</b></span><span>Review địa điểm</span></div>
+          <div class="screen-content">
+            <p class="screen-title">Khám phá quanh trường</p>
+            <div class="screen-card">
+              <img src="assets/review-hero.avif" alt="">
+              <div><strong>Góc ăn tối sau giờ học</strong><span>Review địa điểm</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="problem wrap" aria-labelledby="problem-title">
-      <h2 id="problem-title">Mới đến Làng Đại học, bắt đầu từ đâu?</h2>
-      <p>Khi tin phòng, gợi ý quán và lời hỏi đáp nằm rải rác, bạn phải mở nhiều nơi để so sánh. SiVi gom tin chỗ ở và review quanh trường vào hai mục, với phần thảo luận ngay dưới mỗi bài.</p>
+    <section class="problem band" aria-labelledby="problem-title">
+      <div class="problem-grid wrap">
+        <h2 id="problem-title">Mới đến Làng Đại học, bắt đầu từ đâu?</h2>
+        <p>Khi tin phòng, gợi ý quán và lời hỏi đáp nằm rải rác, bạn phải mở nhiều nơi để so sánh. SiVi gom tin chỗ ở và review quanh trường vào hai mục, với phần thảo luận ngay dưới mỗi bài.</p>
+      </div>
     </section>
 
     <section class="explore wrap" id="kham-pha" aria-labelledby="explore-title">
@@ -76,16 +102,18 @@
         </figure>
       </div>
     </section>
-    <section class="everyday wrap" aria-labelledby="everyday-title">
-      <div>
-        <h2 id="everyday-title">Từ xem tin đến hỏi thêm</h2>
-        <p>So sánh giá, diện tích và vị trí trong chi tiết bài. Khi cần hỏi thêm, bạn có thể bình luận ngay tại đó.</p>
-      </div>
-      <div class="mini-post" aria-label="Minh họa chi tiết một bài tìm chỗ ở">
-        <p class="feature-label">Minh họa · Linh Trung</p>
-        <h3>Phòng riêng gần trạm xe buýt</h3>
-        <dl><div><dt>Giá thuê</dt><dd>1.800.000 ₫/tháng</dd></div><div><dt>Diện tích</dt><dd>18 m²</dd></div></dl>
-        <p class="mini-comment">“Phòng có chỗ để xe không ạ?”</p>
+    <section class="everyday band" aria-labelledby="everyday-title">
+      <div class="everyday-grid wrap">
+        <div>
+          <h2 id="everyday-title">Từ xem tin đến hỏi thêm</h2>
+          <p>So sánh giá, diện tích và vị trí trong chi tiết bài. Khi cần hỏi thêm, bạn có thể bình luận ngay tại đó.</p>
+        </div>
+        <div class="mini-post" aria-label="Minh họa chi tiết một bài tìm chỗ ở">
+          <p class="feature-label">Minh họa · Linh Trung</p>
+          <h3>Phòng riêng gần trạm xe buýt</h3>
+          <dl><div><dt>Giá thuê</dt><dd>1.800.000 ₫/tháng</dd></div><div><dt>Diện tích</dt><dd>18 m²</dd></div></dl>
+          <p class="mini-comment">“Phòng có chỗ để xe không ạ?”</p>
+        </div>
       </div>
     </section>
 
@@ -98,10 +126,12 @@
     </section>
 
   </main>
-  <footer class="footer wrap">
-    <a class="logo" href="./" aria-label="SiVi — Trang giới thiệu">sivi<span>.</span></a>
-    <p>Cộng đồng sinh viên Làng Đại học</p>
-    <a href="https://github.com/Smokiestfox/sivi-app">Mã nguồn</a>
+  <footer class="site-footer">
+    <div class="footer wrap">
+      <a class="logo" href="./" aria-label="SiVi — Trang giới thiệu">sivi<span>.</span></a>
+      <p>Cộng đồng sinh viên Làng Đại học</p>
+      <a href="https://github.com/Smokiestfox/sivi-app">Mã nguồn</a>
+    </div>
   </footer>
 </body>
 </html>
