@@ -6,7 +6,7 @@
   <meta name="description" content="SiVi kết nối sinh viên Làng Đại học để tìm phòng, tìm bạn ở ghép và chia sẻ trải nghiệm về những địa điểm quanh trường.">
   <meta name="theme-color" content="#e9f5c6">
   <title>SiVi — Tìm chỗ ở, khám phá Làng Đại học</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=images-1">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -42,13 +42,12 @@
       <h2 id="explore-title">Khám phá quanh trường</h2>
       <div class="feature-grid">
         <article class="feature housing">
-          <span class="feature-label">Chỗ ở &amp; ở ghép</span>
-          <h3>Tìm phòng vừa túi tiền</h3>
-          <p>Lọc tin theo khu vực và khoảng giá. Xem hình ảnh, thông tin phòng và trao đổi với người đăng ngay dưới bài viết.</p>
-          <a href="https://sivi.vn/">Xem tin tìm chỗ ở</a>
-          <div class="sample" aria-label="Ví dụ bộ lọc tìm chỗ ở">
-            <p>Khu vực</p><div><span>KTX Khu A</span><span>Linh Trung</span><span>Đông Hòa</span></div>
-            <p>Khoảng giá</p><div><span>Dưới 1 triệu</span><span>1–2 triệu</span><span>2–3 triệu</span></div>
+          <img src="assets/room-example.png" alt="Phòng minh họa có giường đơn và bàn học cạnh cửa sổ" width="1000" height="667" loading="lazy">
+          <div>
+            <span class="feature-label">Chỗ ở &amp; ở ghép</span>
+            <h3>Tìm phòng vừa túi tiền</h3>
+            <p>Lọc tin theo khu vực và khoảng giá. Xem hình ảnh, thông tin phòng và trao đổi với người đăng ngay dưới bài viết.</p>
+            <a href="https://sivi.vn/">Xem tin tìm chỗ ở</a>
           </div>
         </article>
         <article class="feature places">
@@ -65,11 +64,17 @@
 
     <section class="steps wrap" id="bat-dau" aria-labelledby="steps-title">
       <h2 id="steps-title">Bắt đầu với SiVi</h2>
-      <ol>
-        <li><h3>Xem bài phù hợp</h3><p>Duyệt tin phòng và review địa điểm ngay khi vào SiVi.</p></li>
-        <li><h3>Xác thực sinh viên</h3><p>Đăng nhập bằng Google và xác thực email trường bằng mã OTP để tham gia đăng bài và thảo luận.</p></li>
-        <li><h3>Trao đổi với cộng đồng</h3><p>Hỏi thêm dưới bài, trả lời bình luận hoặc gắn thẻ một bạn sinh viên để mời họ tham gia.</p></li>
-      </ol>
+      <div class="steps-grid">
+        <ol>
+          <li><h3>Xem bài phù hợp</h3><p>Duyệt tin phòng và review địa điểm ngay khi vào SiVi.</p></li>
+          <li><h3>Xác thực sinh viên</h3><p>Đăng nhập bằng Google và xác thực email trường bằng mã OTP để tham gia đăng bài và thảo luận.</p></li>
+          <li><h3>Trao đổi với cộng đồng</h3><p>Hỏi thêm dưới bài, trả lời bình luận hoặc gắn thẻ một bạn sinh viên để mời họ tham gia.</p></li>
+        </ol>
+        <figure class="steps-screen">
+          <img src="assets/sivi-login.png" alt="Màn hình đăng nhập SiVi với nút Tiếp tục bằng Google" width="645" height="356" loading="lazy">
+          <figcaption>Màn hình đăng nhập SiVi</figcaption>
+        </figure>
+      </div>
     </section>
     <section class="everyday wrap" aria-labelledby="everyday-title">
       <div>
