@@ -1,0 +1,65 @@
+@font-face{font-family:Be Vietnam Pro;src:url("assets/be-vietnam-pro-400.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:Be Vietnam Pro;src:url("assets/be-vietnam-pro-800.ttf") format("truetype");font-weight:800;font-display:swap}
+:root{color-scheme:light;--ink:#172d20;--muted:#43594a;--lime:#e9f5c6;--green:#245437;--line:#c5d2c5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#f8faf3;color:var(--ink);font:1rem/1.65 "Be Vietnam Pro",system-ui,sans-serif}
+img{display:block;width:100%;object-fit:cover}
+a{color:var(--green);text-underline-offset:.25em}
+a:focus-visible{outline:3px solid #936300;outline-offset:4px}
+.wrap{width:min(90%,73rem);margin-inline:auto}
+.skip{position:absolute;inset:1rem auto auto 1rem;transform:translateY(-200%);background:white;padding:.75rem;z-index:1}
+.skip:focus{transform:none}
+.header,.footer{display:flex;align-items:center;gap:1.25rem;justify-content:space-between;padding-block:1.3rem}
+.logo{font-weight:800;font-size:2rem;line-height:1;text-decoration:none;letter-spacing:-.06em}
+.logo span{color:#9d640b}
+nav{display:flex;gap:clamp(1rem,4vw,3rem)}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:1px solid transparent;border-radius:999px;padding:.65rem 1.1rem;font-weight:800;text-align:center;text-decoration:none;line-height:1.4}
+.fill{background:var(--green);color:white}
+.fill:hover{background:#183d27}
+.outline{border-color:#607d60;background:#ffffff42}
+.outline:hover{background:white}
+.hero{background:var(--lime);border-radius:2rem;display:grid;grid-template-columns:1.08fr .92fr;min-height:32rem;padding:clamp(1.25rem,4vw,3.1rem);gap:clamp(1.5rem,4vw,3.5rem);align-items:center}
+.hero-image{height:100%;min-height:24rem;border-radius:1rem;object-position:52% center}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:800;line-height:1.18}
+h1{font-size:clamp(2.6rem,5vw,4.65rem);letter-spacing:-.055em;line-height:1.13}
+h2{font-size:clamp(1.85rem,3.5vw,2.85rem);letter-spacing:-.045em;margin-bottom:1.5rem}
+h3{font-size:clamp(1.25rem,2vw,1.65rem);letter-spacing:-.035em}
+.eyebrow,.feature-label{font-weight:800;font-size:.875rem;color:var(--green)}
+.eyebrow{margin-bottom:1rem}
+.intro{max-width:38ch;color:var(--muted);margin:1.35rem 0}
+.actions{display:flex;flex-wrap:wrap;gap:.65rem}
+.explore,.steps{padding-block-start:clamp(3rem,8vw,6rem);scroll-margin-top:1rem}
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.feature{border-radius:1.5rem;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.feature h3{margin:.4rem 0 .65rem}
+.feature p,.steps p{color:var(--muted);margin-bottom:.7rem}
+.housing,.places>div{padding:clamp(1.25rem,3vw,2rem)}
+.housing{background:#f0f6e9}
+.places img{height:13rem}
+.sample{margin-top:1.6rem;padding:1rem;background:#fff;border:1px solid var(--line);border-radius:1rem}
+.sample p{font-size:.875rem;font-weight:800;margin:0 0 .4rem}
+.sample div{display:flex;flex-wrap:wrap;gap:.35rem}
+.sample div+p{margin-top:.8rem}
+.sample span{background:#eaf2e9;border-radius:999px;padding:.25rem .65rem;font-size:.875rem}
+.steps ol{list-style-position:inside;display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:0;padding:0}
+.steps li{border-top:2px solid #739577;padding:1rem 0}
+.steps li::marker{font-size:.95rem;font-weight:800;color:var(--green)}
+.steps h3{display:inline}
+.steps p{margin-top:.65rem}
+.closing{margin-top:3.5rem;background:var(--lime);border-radius:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:clamp(1.25rem,4vw,2.5rem)}
+.closing h2{margin:0}
+.footer{margin-top:1.25rem;color:var(--muted);flex-wrap:wrap}
+@media(max-width:48rem){
+  .hero,.feature-grid,.steps ol{grid-template-columns:1fr}
+  .hero{min-height:0}
+  .hero-image{height:clamp(14rem,55vw,22rem);min-height:0}
+}
+@media(max-width:32rem){
+  .header{display:grid;grid-template-columns:1fr auto;gap:.75rem 1rem}
+  nav{grid-row:2;grid-column:1/-1;gap:1.25rem;font-size:.9rem}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
