@@ -38,5 +38,10 @@ function renderRooms() {
 }
 
 form.addEventListener("change", renderRooms);
-form.addEventListener("reset", () => requestAnimationFrame(renderRooms));
+form.addEventListener("reset", event => {
+  event.preventDefault();
+  form.elements.area.value = "";
+  form.elements.budget.value = "";
+  renderRooms();
+});
 renderRooms();
