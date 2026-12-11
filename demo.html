@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo tìm phòng — SiVi</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <main class="demo">
+    <p class="feature-label">SiVi · Dữ liệu minh họa</p>
+    <h1>Thử tìm chỗ ở</h1>
+    <p>Lọc theo khu vực và ngân sách, rồi chọn “Xem chi tiết”.</p>
+    <form class="demo-form" id="room-filters">
+      <label>Khu vực
+        <select name="area">
+          <option value="">Tất cả khu vực</option>
+          <option>Linh Trung</option>
+          <option>Đông Hòa</option>
+          <option>Dĩ An</option>
+        </select>
+      </label>
+      <label>Giá tối đa mỗi tháng
+        <select name="budget">
+          <option value="">Mọi mức giá</option>
+          <option value="2000000">2 triệu</option>
+          <option value="3000000">3 triệu</option>
+        </select>
+      </label>
+      <button class="button outline" type="reset">Xóa bộ lọc</button>
+    </form>
+    <p id="result-count" role="status"></p>
+    <div class="demo-results" id="room-results"></div>
+    <noscript><p>Bật JavaScript để thử bộ lọc.</p></noscript>
+  </main>
+</body>
+</html>
